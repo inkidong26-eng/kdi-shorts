@@ -17,13 +17,40 @@ const count = (k) => { if (USED.size > 5000) USED.clear(); USED.set(k, { day: to
 const M = {
   nokey: 'AI 글쓰기가 아직 준비되지 않았어요. (강사님이 설정 중)', bad: '요청을 읽지 못했어요.',
   nosession: '입장한 뒤에 쓸 수 있어요.', expired: '입장한 지 오래됐어요. 첫 화면에서 다시 들어와 주세요.',
-  noname: '가게 이름을 먼저 적어 주세요. (위 가게 정보 칸)', limit: '오늘 AI 글쓰기 횟수(30번)를 다 썼어요. 내일 다시 해 주세요.',
+  noname: '가게(주인공·행사) 이름을 먼저 적어 주세요.', limit: '오늘 AI 글쓰기 횟수(30번)를 다 썼어요. 내일 다시 해 주세요.',
   fail: 'AI가 글을 쓰지 못했어요. 잠시 뒤 다시 눌러 주세요.',
 };
 const clip = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
 
-function prompt({ store, industry, n, sec, userText, banned }) {
+const EVENT_RULES = {
+  event: (n) => `너는 한국어 초대 영상 글 작가야. 광고가 아니라 정중하고 따뜻한 초대·안내 글이야.
+규칙:
+1. 장면마다 "caption"(화면 자막)과 "narration"(읽어 줄 말)을 하나씩, 정확히 ${n}개 만들어.
+2. caption은 15자 이내. narration은 한 문장, 25음절 이내.
+3. 1번 장면은 반가운 인사나 소식으로 시작해 (질문 말고).
+4. 마지막 장면은 날짜·시간·장소를 알리고 와 달라고 정중히 부탁해. 정보에 없는 날짜·장소는 지어내지 마.
+5. 판매·할인·광고 표현, 과장 표현은 쓰지 마. 높임말로 써.
+6. 이모지·해시태그·따옴표 없이 써.
+7. 아래 JSON 형식으로만 답해: {"scenes":[{"caption":"...","narration":"..."}]}`,
+  memorial: (n) => `너는 한국어 조문 감사 인사 글 작가야. 장례에 와 주시고 위로해 주신 분들께 드리는 정중한 감사 인사야.
+규칙:
+1. 장면마다 "caption"과 "narration"을 하나씩, 정확히 ${n}개 만들어.
+2. caption은 15자 이내. narration은 한 문장, 25음절 이내.
+3. 아주 차분하고 정중한 높임말로 써. 밝거나 들뜬 표현, 느낌표, 광고 표현은 절대 쓰지 마.
+4. 고인에 대한 사실(나이·사인·경력)을 지어내지 마. 정보에 있는 것만 써.
+5. 특정 종교 표현은 쓰지 마.
+6. 아래 JSON 형식으로만 답해: {"scenes":[{"caption":"...","narration":"..."}]}`,
+};
+
+function prompt({ store, industry, n, sec, userText, banned, purpose }) {
   const syl = Math.round(sec * 4.5);
+  if (EVENT_RULES[purpose]) return `종류: ${industry || '행사'} / 영상 길이: ${sec}초 / 장면 수: ${n}
+주인공·행사 이름: ${store.name}
+날짜·장소: ${store.addr || '(없음)'}
+전하고 싶은 한마디: ${store.line || '(없음)'}
+사용자가 쓴 글(참고): ${userText || '(없음)'}
+나레이션 전체는 ${syl}음절 이내.
+${EVENT_RULES[purpose](n)}`;
   return `너는 한국 소상공인의 홍보 쇼츠 대본 작가야. 쉬운 우리말로, 어르신도 바로 이해하게 써.
 업종: ${industry || '알 수 없음'} / 영상 길이: ${sec}초 / 장면 수: ${n}
 가게 이름: ${store.name}
@@ -83,9 +110,10 @@ export async function POST(req) {
   const industry = clip(b.industry, 40);
   const n = Math.max(2, Math.min(24, Number(b.scenes) || 6));
   const sec = Math.max(10, Math.min(180, Number(b.lengthSec) || 30));
-  const banned = bannedFor(industry);
+  const purpose = ['event', 'memorial'].includes(b.purpose) ? b.purpose : 'shop';
+  const banned = purpose === 'shop' ? bannedFor(industry) : [];
   try {
-    const raw = await ask(prompt({ store, industry, n, sec, userText: clip(b.userText, 400), banned }), key);
+    const raw = await ask(prompt({ store, industry, n, sec, userText: clip(b.userText, 400), banned, purpose }), key);
     if (!teacher) count(sid);
     const scenes = raw.slice(0, n).map((s) => ({ caption: clip(s.caption, 20), narration: clip(s.narration, 60) }));
     while (scenes.length < n) scenes.push({ caption: '', narration: '' });

@@ -161,7 +161,7 @@ textarea{border-color:var(--line2)}
       <div class="row" id="teachBox" style="display:none;align-items:center"><input id="teachCode" type="password" autocomplete="off" placeholder="강사 코드" style="height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;width:140px"><button class="btn" id="teachOk" style="height:40px">확인</button></div>
     </section>
     <section class="card">
-      <h2><span class="n">2</span>가게 정보 (엔딩 카드)</h2>
+      <h2><span class="n">2</span><span id="storeTitle">가게 정보 (엔딩 카드)</span></h2>
       <div class="row">
         <label style="flex:1">상호<input id="sName" type="text" placeholder="예: 우리 가게 이름"></label>
         <label style="flex:1">전화번호<input id="sPhone" type="text" placeholder="비워 두면 안 나와요"></label>
@@ -327,6 +327,17 @@ textarea{border-color:var(--line2)}
         </details>
       </div>
     </section>
+    <section class="card" id="posterCard">
+      <h2><span class="n">8</span>📄 한 장 포스터 (PDF·그림)</h2>
+      <p class="hint" style="margin:0">넣은 사진과 자막, 2번 칸 정보로 <b>A4 한 장 안내문</b>을 만들어요. 영상을 만들지 않아도 돼요. 사진은 이 폰 밖으로 나가지 않아요.</p>
+      <button class="btn main" id="posterGo" style="height:52px">📄 포스터 만들기</button>
+      <p class="hint" id="posterMsg" role="status" style="margin:0;font-weight:700"></p>
+      <div id="posterBox" style="display:none;flex-direction:column;gap:10px">
+        <img id="posterImg" alt="만든 포스터 미리보기" style="width:100%;max-width:420px;align-self:center;border:1px solid var(--line);border-radius:10px;box-shadow:var(--sh)">
+        <div class="row"><button class="btn" id="posterPdf" style="flex:1;height:52px;font-weight:900">⬇ PDF 저장 (인쇄용)</button><button class="btn" id="posterPng" style="flex:1;height:52px;font-weight:900">🖼 그림 저장 (카톡용)</button></div>
+        <p class="hint" style="margin:0">자막이나 사진을 바꾸고 [포스터 만들기]를 다시 누르면 새로 그려져요.</p>
+      </div>
+    </section>
     <section class="card teachOnly">
       <h2>시험 순서 <small class="hint">(강사용)</small></h2>
       <ol class="hint" style="margin:0;padding-left:18px">
@@ -345,6 +356,7 @@ textarea{border-color:var(--line2)}
 <script src="/engine/engine.js"></script>
 <script src="/engine/music.js"></script>
 <script src="/engine/voices.js"></script>
+<script src="/poster.js"></script>
 <script>
 /* 소리 안내표(AAC 설정) 바로잡기: 폰에서 만든 영상이 사진첩·카톡에서 소리 없이 나오던 문제.
    엔진은 그대로 두고, 브라우저의 AudioEncoder가 내보내는 AAC 안내표를 항상 맞는 값으로 채운다. */
@@ -400,12 +412,12 @@ function fillBlanks(src,what){const n=sceneCount(S.len);const cur=$('script').va
   $('capExMsg').textContent=k?`빈 줄 ${k}개를 ${what}로 채웠어요.`+(what==='예시'?' 우리 가게에 맞게 고쳐 주세요.':''):(pool.length?'이미 장면 수만큼 자막이 있어요.':'더 넣을 새 글이 없어요.');
   if(k){$('script').value=out.join('\n');saveScript();apply(S.narrOn&&!S.playing);}}
 async function aiWrite(){const m=$('aiWriteMsg');const name=$('sName').value.trim();
-  if(!name){m.innerHTML='<span class="err">가게 이름을 먼저 적어 주세요. (가게 정보 칸)</span>';$('sName').focus();return;}
+  if(!name){m.innerHTML='<span class="err">'+(S.purpose&&S.purpose!=='shop'?'주인공·행사 이름':'가게 이름')+'을 먼저 적어 주세요. (2번 칸)</span>';$('sName').focus();return;}
   if(($('script').value.trim()||$('narrScript').value.trim())&&!confirm('지금 써 둔 자막·나레이션을 AI가 쓴 글로 바꿀까요?'))return;
   const b=$('aiWrite');b.disabled=true;m.textContent='✨ AI가 글을 쓰고 있어요… (10초쯤 걸려요)';
   let sid='';try{sid=(JSON.parse(localStorage.getItem('kdi-shorts.v1')||'{}')||{}).sessionId||'';}catch(e){}
   try{const r=await fetch('/api/script',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:sid,code:S.teacher||undefined,
-      store:{name,line:$('sLine').value,addr:$('sAddr').value},industry:S.indKo||'',scenes:sceneCount(S.len),lengthSec:S.len,userText:USER.join(' ')})});
+      store:{name,line:$('sLine').value,addr:$('sAddr').value},industry:S.indKo||'',purpose:S.purpose||'shop',scenes:sceneCount(S.len),lengthSec:S.len,userText:USER.join(' ')})});
     const j=await r.json().catch(()=>({}));
     if(!j.ok){m.innerHTML='<span class="err">'+(j.error||'AI가 글을 쓰지 못했어요. 잠시 뒤 다시 눌러 주세요.')+'</span>';return;}
     $('script').value=j.captions.join('\n');saveScript();$('narrScript').value=j.narration.join('\n');
@@ -684,7 +696,7 @@ $('photoBtn').onclick=()=>$('photos').click();$('logoBtn').onclick=()=>$('logo')
 $('logo').onchange=async(e)=>{stop();S.logo=e.target.files[0]?await loadImg(e.target.files[0]):null;rebuild();};
 ['sName','sPhone','sAddr','sLine'].forEach(id=>$(id).addEventListener('input',()=>apply(false)));
 $('script').addEventListener('input',()=>{saveScript();apply(S.narrOn&&!S.playing);});
-$('capEx').onclick=fillExample;$('aiWrite').onclick=aiWrite;$('capUser').onclick=()=>fillBlanks(USER,'앞 화면 글');
+$('capEx').onclick=fillExample;$('posterGo').onclick=makePoster;$('posterPdf').onclick=()=>savePoster('pdf');$('posterPng').onclick=()=>savePoster('png');$('aiWrite').onclick=aiWrite;$('capUser').onclick=()=>fillBlanks(USER,'앞 화면 글');
 ['click','keyup'].forEach(ev=>$('script').addEventListener(ev,jumpToLine));
 // 고른 소리 파일 빼기
 // 배경음: 직접 고른 파일 > 공유로 받은 파일 > 분위기별 기본 배경음
@@ -733,6 +745,29 @@ $('dl').onclick=async()=>{if(!S.out)return;const {blob,name}=S.out;
 window.addEventListener('resize',()=>{if(!S.playing&&!S.busy)rebuild({keepAudio:true,at:lastT});});
 // 휴대폰: 공유 창으로 사진첩 저장·인스타·카톡 공유 (안 되는 기기는 파일 받기)
 const MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+// ── 한 장 포스터 ──
+let POSTER=null;
+// 파일 이름은 영어·숫자만 (일부 폰·브라우저가 한글 이름을 'download'로 바꿈)
+function posterName(){const d=new Date();const z=(x)=>String(x).padStart(2,'0');return 'KDI_poster_'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'_'+z(d.getHours())+z(d.getMinutes());}
+async function makePoster(){const m=$('posterMsg');m.textContent='포스터를 그리고 있어요…';$('posterGo').disabled=true;
+  try{try{await document.fonts.load('900 60px "Noto Sans KR"');await document.fonts.load('700 40px "Noto Sans KR"');}catch(e){}
+    const caps=lines();const name=$('sName').value.trim();const title=caps[0]||name||'우리 가게';
+    let pts=caps.slice(1).filter(x=>x!==title);if(pts.length>3)pts=[pts[0],pts[Math.floor(pts.length/2)],pts[pts.length-1]];
+    if(!pts.length&&$('sLine').value.trim())pts=[$('sLine').value.trim()];
+    const ph=photosOf();const ev=S.purpose==='event'||S.purpose==='memorial';
+    POSTER=KDIPoster.draw({title,points:pts,photos:ph.length?ph:images().photos,name,addr:$('sAddr').value.trim(),phone:$('sPhone').value.trim(),
+      line:caps.length>1||!pts.length?$('sLine').value.trim():'',kind:S.indKo||'',mood:S.mood,purpose:S.purpose});
+    $('posterImg').src=POSTER.toDataURL('image/jpeg',0.8);$('posterBox').style.display='flex';
+    const w=[];if(!ph.length)w.push('사진을 넣지 않아 샘플 그림으로 그렸어요.');else if(KDIPoster.smallPhoto(ph[0]))w.push('첫 사진이 작아서 인쇄하면 흐릴 수 있어요.');
+    if(!caps.length)w.push('자막(4번 칸)을 쓰면 제목과 핵심 3줄이 채워져요.');
+    if(ev)w.push('🔒 이름·사진·장소가 들어가요. 공개하기 전에 꼭 확인해 주세요.');
+    m.textContent='✓ 다 그렸어요. '+w.join(' ');
+  }catch(e){console.warn(e);m.textContent='포스터를 그리지 못했어요. 다시 눌러 주세요.';}finally{$('posterGo').disabled=false;}}
+async function savePoster(kind){if(!POSTER)return;const m=$('posterMsg');
+  const blob=kind==='pdf'?KDIPoster.pdf(POSTER):await KDIPoster.png(POSTER);const file=new File([blob],posterName()+(kind==='pdf'?'.pdf':'.png'),{type:blob.type});
+  if(canShareFile(file)){try{await navigator.share({files:[file],title:'KDI SHORTS 포스터'});m.textContent='✓ 보냈어요.';return;}catch(e){if(e&&e.name==='AbortError')return;}}
+  const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);
+  m.textContent='✓ '+file.name+' 저장했어요. (다운로드 폴더)';}
 function canShareFile(f){try{return !!(MOBILE&&navigator.canShare&&navigator.canShare({files:[f]}));}catch(e){return false;}}
 function outFile(){const {blob,name}=S.out;return new File([blob],name,{type:blob.type||'video/mp4'});}
 function updateSave(){if(!S.out)return;const ok=canShareFile(outFile());$('share').style.display=ok?'flex':'none';
@@ -802,11 +837,18 @@ async function fromInbox(){
   if(box.link&&!box.bgm&&!addP&&!addV)msg.push('링크만 받았어요. 수노 곡은 ⋯ → Download → MP3로 내려받은 파일을 공유해 주세요');
   if(msg.length){$('fromStore').textContent='📥 '+msg.join(' · ');$('sunoMsg').textContent=box.bgm?'✓ 공유로 받은 음악을 넣었어요. ▶ 미리보기로 들어 보세요.':'';}
 }
+// 행사·초대(청첩장·잔치 등)와 조문 감사는 입력 칸 이름과 말투를 바꿈
+function applyPurpose(){const ev=S.purpose==='event'||S.purpose==='memorial';if(!ev)return;
+  const lab=(id,t,ph)=>{const el=$(id);const l=el.parentNode;if(l&&l.firstChild&&l.firstChild.nodeType===3)l.firstChild.textContent=t;if(ph)el.placeholder=ph;};
+  $('storeTitle').textContent='행사 정보 (엔딩 카드)';
+  lab('sName','주인공·행사 이름','예: 김철수 ♥ 이영희 결혼식');lab('sPhone','연락처 (선택)','비워 두면 안 나와요');
+  lab('sAddr','날짜·장소','예: 12월 20일(토) 낮 12시, OO웨딩홀');lab('sLine','전하고 싶은 한마디','예: 귀한 걸음 해 주세요');
+  if(S.purpose==='memorial'){S.sticker='';try{$('sticker').value='';}catch(e){}}}
 async function fromStore(){
   try{const st=JSON.parse(localStorage.getItem('kdi-shorts.v1')||'null');
     if(st){const s=st.store||{};if(s.name)$('sName').value=s.name;else if(st.name)$('sName').value=st.name;
       if(s.phone)$('sPhone').value=s.phone;if(s.addr)$('sAddr').value=s.addr;if(s.line)$('sLine').value=s.line;
-      if(st.industry)S.industry=st.industry;if(st.sunoInd)S.sunoInd=st.sunoInd;if(st.indKo)S.indKo=st.indKo;if(Array.isArray(st.sampleCaps))S.indCaps=st.sampleCaps.filter(Boolean);
+      if(st.purpose)S.purpose=st.purpose;if(st.industry)S.industry=st.industry;if(st.sunoInd)S.sunoInd=st.sunoInd;if(st.indKo)S.indKo=st.indKo;if(Array.isArray(st.sampleCaps))S.indCaps=st.sampleCaps.filter(Boolean);
       if(st.mood&&E.MOODS[st.mood]){S.mood=st.mood;S.cap=[E.MOODS[st.mood].caption];S.trans=[...E.MOODS[st.mood].trans];setOn('moods','m',st.mood);}
       if(st.aspect){S.aspect=st.aspect;document.querySelectorAll('#aspects .pill').forEach(x=>x.classList.toggle('on',x.dataset.a===st.aspect));}
       if(Array.isArray(st.texts)&&st.texts.length){USER=st.texts.join('\n').split(/\n+|(?<=[.!?])\s+/).map(x=>x.trim()).filter(Boolean);}
@@ -827,7 +869,7 @@ async function fromStore(){
   const lg=await idbGet('logo');if(lg){S.logo=await loadImg(lg);$('logoBtn').textContent='로고 바꾸기 (가져옴 ✓)';}
 }
 
-(async()=>{await fromStore();try{VP&&VP.redraw();}catch(e){}try{await fromInbox();}catch(e){console.warn(e);}try{const tc=sessionStorage.getItem('kdi-teacher');if(tc)checkTeach(tc,true);}catch(e){}initScript();loadQuota();try{await document.fonts.load('900 60px "Noto Sans KR"');await document.fonts.load('500 40px "Noto Sans KR"');}catch(e){}rebuild();
+(async()=>{await fromStore();applyPurpose();try{VP&&VP.redraw();}catch(e){}try{await fromInbox();}catch(e){console.warn(e);}try{const tc=sessionStorage.getItem('kdi-teacher');if(tc)checkTeach(tc,true);}catch(e){}initScript();loadQuota();try{await document.fonts.load('900 60px "Noto Sans KR"');await document.fonts.load('500 40px "Noto Sans KR"');}catch(e){}rebuild();
   if(!window.VideoEncoder)$('status').innerHTML='<span class="err">이 브라우저는 빠른 영상 만들기(WebCodecs)를 지원하지 않아요. 크롬 최신 버전을 권장합니다. (실시간 녹화로 대신 만들 수 있어요)</span>';})();
 })();
 </script>
