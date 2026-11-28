@@ -12,7 +12,7 @@ export default function MemberBox({ me, onRefresh }) {
   const [busy, setBusy] = useState('');
   const [err, setErr] = useState('');
   const [inKakao, setInKakao] = useState(false);
-  const [test, setTest] = useState({ email: '', pw: '' });
+  const [em, setEm] = useState({ email: '', code: '', sent: false });
 
   useEffect(() => {
     setInKakao(/KAKAOTALK/i.test(navigator.userAgent));
@@ -30,14 +30,28 @@ export default function MemberBox({ me, onRefresh }) {
     } catch { setErr('로그인하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'); setBusy(''); }
   }
 
-  async function testLogin(e) {
-    e.preventDefault(); setErr(''); setBusy('test');
-    const name = test.email.split('@')[0];
-    let r = await authClient.signIn.email({ email: test.email, password: test.pw });
-    if (r.error) r = await authClient.signUp.email({ email: test.email, password: test.pw, name });
-    setBusy('');
-    if (r.error) { setErr(/exist/i.test(r.error.code || r.error.message || '') ? '이미 가입된 이메일이에요. 처음 정한 비밀번호를 넣어 주세요.' : '시험 로그인을 하지 못했어요. 이메일과 비밀번호(8자 이상)를 확인해 주세요.'); return; }
-    onRefresh();
+  // 이메일 인증번호: ① 메일 주소 → 인증번호 받기 ② 6자리 입력 → 로그인 (처음이면 자동 가입)
+  async function sendCode(e) {
+    e && e.preventDefault(); setErr('');
+    const email = em.email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { setErr('메일 주소를 정확히 적어 주세요.'); return; }
+    setBusy('send');
+    try {
+      const r = await authClient.emailOtp.sendVerificationOtp({ email, type: 'sign-in' });
+      if (r && r.error) { setErr(r.error.status === 429 ? '잠시 뒤(1분) 다시 눌러 주세요.' : '인증번호를 보내지 못했어요. 메일 주소를 확인하고 다시 눌러 주세요.'); return; }
+      setEm({ ...em, email, sent: true, code: '' });
+    } catch { setErr('인터넷 연결을 확인하고 다시 눌러 주세요.'); } finally { setBusy(''); }
+  }
+  async function verify(e) {
+    e.preventDefault(); setErr('');
+    const otp = em.code.replace(/\D/g, '');
+    if (otp.length !== 6) { setErr('메일로 받은 6자리 숫자를 넣어 주세요.'); return; }
+    setBusy('verify');
+    try {
+      const r = await authClient.signIn.emailOtp({ email: em.email, otp });
+      if (r && r.error) { setErr('인증번호가 맞지 않거나 시간이 지났어요. 다시 확인하거나 "다시 받기"를 눌러 주세요.'); return; }
+      onRefresh();
+    } catch { setErr('인터넷 연결을 확인하고 다시 눌러 주세요.'); } finally { setBusy(''); }
   }
 
   async function enter() {
@@ -81,21 +95,31 @@ export default function MemberBox({ me, onRefresh }) {
   ) : (
     <button type="button" className="sbtn" onClick={() => social('google')} disabled={!!busy}><span className="gmark">G</span>{busy === 'google' ? '구글로 이동 중…' : '구글로 시작하기'}</button>
   );
+  const social2 = p.kakao || p.google;
   return (
     <div className="mbox">
+      {p.email && (!em.sent ? (
+        <form onSubmit={sendCode} className="mbox testBox">
+          <b className="testTitle">✉️ 이메일로 시작하기</b>
+          <label>메일 주소<input className="bigIn" type="email" inputMode="email" autoComplete="email" placeholder="예: hong@gmail.com" value={em.email} onChange={(e) => setEm({ ...em, email: e.target.value.trim() })} /></label>
+          <button className="btn main" type="submit" disabled={!!busy || !em.email}>{busy === 'send' ? '보내는 중…' : '인증번호 받기 →'}</button>
+          <span className="hint">메일로 6자리 숫자를 보내 드려요. 비밀번호는 필요 없어요.</span>
+        </form>
+      ) : (
+        <form onSubmit={verify} className="mbox testBox">
+          <b className="testTitle">✉️ 인증번호 넣기</b>
+          <span className="hint"><b>{em.email}</b>로 보낸 6자리 숫자를 넣어 주세요. 메일이 안 보이면 스팸함도 확인해 주세요. (5분 동안 유효)</span>
+          {p.test && !p.mail && <span className="notice">시험용 주소: 인증번호는 <b>123456</b>이에요.</span>}
+          <input className="bigIn" style={{ fontSize: 26, letterSpacing: 8, textAlign: 'center' }} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="______" value={em.code} onChange={(e) => setEm({ ...em, code: e.target.value.replace(/\D/g, '').slice(0, 6) })} aria-label="인증번호 6자리" />
+          <button className="btn main" type="submit" disabled={!!busy || em.code.length !== 6}>{busy === 'verify' ? '확인 중…' : '로그인 →'}</button>
+          <span className="hint"><button type="button" className="linkBtn" onClick={() => sendCode()} disabled={!!busy}>다시 받기</button> · <button type="button" className="linkBtn" onClick={() => { setEm({ email: em.email, code: '', sent: false }); setErr(''); }}>메일 주소 바꾸기</button></span>
+        </form>
+      ))}
+      {p.email && social2 && <div className="orline">또는</div>}
       {p.kakao && <button type="button" className="sbtn kakao" onClick={() => social('kakao')} disabled={!!busy}><span className="kmark">K</span>{busy === 'kakao' ? '카카오로 이동 중…' : '카카오로 시작하기'}</button>}
       {p.google && googleBtn}
       {inKakao && p.google && <span className="hint">카카오톡 안에서는 구글 로그인이 막혀 있어요. 위 버튼을 누르면 크롬·사파리로 열려요.</span>}
-      {!p.kakao && !p.google && <p className="notice">구글·카카오 로그인은 준비 중이에요.{p.test ? ' 지금은 아래 시험 로그인으로 확인해 주세요.' : ''}</p>}
-      {p.test && (
-        <form onSubmit={testLogin} className="mbox testBox">
-          <b className="testTitle">🧪 시험 로그인 <small>(시험용 주소에만 보여요)</small></b>
-          <label>이메일<input className="bigIn" type="email" inputMode="email" autoComplete="username" placeholder="예: inkidong26@gmail.com" value={test.email} onChange={(e) => setTest({ ...test, email: e.target.value.trim() })} /></label>
-          <label>비밀번호 (8자 이상)<input className="bigIn" type="password" autoComplete="current-password" placeholder="처음이면 새로 정해요" value={test.pw} onChange={(e) => setTest({ ...test, pw: e.target.value })} /></label>
-          <button className="btn main" type="submit" disabled={!!busy || !test.email || test.pw.length < 8}>{busy === 'test' ? '확인 중…' : '시험 로그인 →'}</button>
-          <span className="hint">처음 넣는 이메일이면 자동으로 가입돼요. 다음에는 같은 비밀번호를 넣어 주세요.</span>
-        </form>
-      )}
+      {!p.email && !social2 && <p className="notice">회원 로그인을 준비하고 있어요.</p>}
       {err && <p className="err" role="alert">{err}</p>}
       <span className="hint">처음이면 자동으로 가입돼요. 가입하면 <a href="/terms" className="linkBtn">이용약관</a>·<a href="/privacy" className="linkBtn">개인정보처리방침</a>에 따라 이름·이메일만 보관해요.</span>
     </div>
