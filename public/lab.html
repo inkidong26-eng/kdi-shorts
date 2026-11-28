@@ -95,6 +95,8 @@ main{max-width:1360px;padding:20px;gap:18px}
 .card{border-radius:16px;padding:18px;box-shadow:var(--sh)}
 .card h2{font-size:16px;display:flex;align-items:center;gap:8px}
 .card h2 .n{width:22px;height:22px;border-radius:50%;background:var(--ind);color:#fff;font-size:12px;display:inline-grid;place-items:center;flex:none}
+.checkBox{border:1px solid #E7D9B8;background:#FFFBEF;border-radius:12px;padding:10px 14px;font-size:15px;display:flex;flex-direction:column;gap:6px}.checkBox:empty{display:none}.checkBox b{font-size:16px}.checkBox .ck{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}.checkBox .ck input{width:24px;height:24px;flex:none}.checkBox .warnL{color:var(--warn);font-weight:700;margin:0}.checkBox .okL{color:var(--ok);font-weight:700;margin:0}
+#posterThumbs button{flex:1;min-width:0;padding:4px;border:2px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}#posterThumbs button.on{border-color:var(--ind);box-shadow:0 0 0 2px var(--ind)}#posterThumbs img{width:100%;display:block;border-radius:6px}
 .summary{border:1px solid #C9D5EC;background:var(--navy3);border-radius:12px;font-size:16px;padding:12px 18px}
 .summary b{font-size:17px}
 label{font-size:13.5px;color:#2B3443}
@@ -308,6 +310,7 @@ textarea{border-color:var(--line2)}
       <div id="out" style="display:none;flex-direction:column;gap:10px">
         <p class="done" id="doneMsg"></p>
         <div class="phone p916" id="phone"><video id="player" controls playsinline aria-label="완성 영상"></video></div>
+        <div class="checkBox" id="checkOut"></div>
         <button class="btn dl" id="share" style="display:none;background:var(--ind);color:#fff;border:0;height:56px;font-size:18px;font-weight:900">📲 사진첩에 저장 · 인스타·카톡 공유</button>
         <button class="btn dl" id="dl" style="background:var(--ind);color:#fff;border:0;height:56px;font-size:18px;font-weight:900">⬇ 이 컴퓨터에 저장</button>
         <p class="hint" id="saveMsg"></p>
@@ -329,13 +332,23 @@ textarea{border-color:var(--line2)}
     </section>
     <section class="card" id="posterCard">
       <h2><span class="n">8</span>📄 한 장 포스터 (PDF·그림)</h2>
-      <p class="hint" style="margin:0">넣은 사진과 자막, 2번 칸 정보로 <b>A4 한 장 안내문</b>을 만들어요. 영상을 만들지 않아도 돼요. 사진은 이 폰 밖으로 나가지 않아요.</p>
+      <p class="hint" style="margin:0">넣은 사진과 자막, 2번 칸 정보로 <b>안내문 한 장</b>을 만들어요. 영상을 만들지 않아도 돼요. 사진은 이 폰 밖으로 나가지 않아요.</p>
       <button class="btn main" id="posterGo" style="height:52px">📄 포스터 만들기</button>
       <p class="hint" id="posterMsg" role="status" style="margin:0;font-weight:700"></p>
       <div id="posterBox" style="display:none;flex-direction:column;gap:10px">
-        <img id="posterImg" alt="만든 포스터 미리보기" style="width:100%;max-width:420px;align-self:center;border:1px solid var(--line);border-radius:10px;box-shadow:var(--sh)">
+        <span class="hint" style="margin:0">추천 3가지 — 눌러서 고르세요</span>
+        <div class="row" id="posterThumbs" style="gap:8px;flex-wrap:nowrap"></div>
+        <img id="posterImg" alt="고른 포스터 크게 보기" style="width:100%;max-width:440px;align-self:center;border:1px solid var(--line);border-radius:10px;box-shadow:var(--sh)">
+        <details id="posterMore"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">🎨 더 바꾸기 (틀·글씨·크기)</summary>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
+            <div class="row" id="pTpl"><span class="hint" style="width:44px">틀</span><button class="pill" data-v="basic">기본 안내</button><button class="pill" data-v="invite">초대장</button><button class="pill" data-v="grid">메뉴판·격자</button></div>
+            <div class="row" id="pFont"><span class="hint" style="width:44px">글씨</span><button class="pill" data-v="sans">고딕 (또렷)</button><button class="pill" data-v="serif">명조 (단정)</button></div>
+            <div class="row" id="pSize"><span class="hint" style="width:44px">크기</span><button class="pill" data-v="a4">A4 (인쇄)</button><button class="pill" data-v="square">정사각형 (인스타·카톡)</button></div>
+          </div>
+        </details>
+        <div class="checkBox" id="checkPoster"></div>
         <div class="row"><button class="btn" id="posterPdf" style="flex:1;height:52px;font-weight:900">⬇ PDF 저장 (인쇄용)</button><button class="btn" id="posterPng" style="flex:1;height:52px;font-weight:900">🖼 그림 저장 (카톡용)</button></div>
-        <p class="hint" style="margin:0">자막이나 사진을 바꾸고 [포스터 만들기]를 다시 누르면 새로 그려져요.</p>
+        <p class="hint" style="margin:0">노란 점선은 미리보기에만 보여요. 저장한 파일에는 없어요.</p>
       </div>
     </section>
     <section class="card teachOnly">
@@ -562,6 +575,7 @@ async function make(){
     const name=`KDI_SHORTS_${S.aspect==='9:16'?'세로':'가로'}_${Math.round(r.seconds)}초.${r.ext}`;
     S.out={blob:r.blob,name};$('saveMsg').textContent='';updateSave();touchSession();
     if(S.prevUrl)URL.revokeObjectURL(S.prevUrl);S.prevUrl=S.curUrl;S.curUrl=URL.createObjectURL(r.blob);
+    try{renderCheck('checkOut');}catch(e){}
     $('doneMsg').textContent=`✓ ${fmt(r.seconds)} ${S.aspect==='9:16'?'세로':'가로'} 영상이 완성됐어요`;
     $('phone').className='phone '+(S.aspect==='9:16'?'p916':'p169');
     const pl=$('player');pl.src=S.curUrl;pl.muted=false;pl.play().catch(()=>{pl.muted=true;pl.play().catch(()=>{});});
@@ -696,7 +710,7 @@ $('photoBtn').onclick=()=>$('photos').click();$('logoBtn').onclick=()=>$('logo')
 $('logo').onchange=async(e)=>{stop();S.logo=e.target.files[0]?await loadImg(e.target.files[0]):null;rebuild();};
 ['sName','sPhone','sAddr','sLine'].forEach(id=>$(id).addEventListener('input',()=>apply(false)));
 $('script').addEventListener('input',()=>{saveScript();apply(S.narrOn&&!S.playing);});
-$('capEx').onclick=fillExample;$('posterGo').onclick=makePoster;$('posterPdf').onclick=()=>savePoster('pdf');$('posterPng').onclick=()=>savePoster('png');$('aiWrite').onclick=aiWrite;$('capUser').onclick=()=>fillBlanks(USER,'앞 화면 글');
+$('capEx').onclick=fillExample;$('posterGo').onclick=makePoster;posterOpt('pTpl','tpl');posterOpt('pFont','font');posterOpt('pSize','size');$('posterPdf').onclick=()=>savePoster('pdf');$('posterPng').onclick=()=>savePoster('png');$('aiWrite').onclick=aiWrite;$('capUser').onclick=()=>fillBlanks(USER,'앞 화면 글');
 ['click','keyup'].forEach(ev=>$('script').addEventListener(ev,jumpToLine));
 // 고른 소리 파일 빼기
 // 배경음: 직접 고른 파일 > 공유로 받은 파일 > 분위기별 기본 배경음
@@ -745,29 +759,75 @@ $('dl').onclick=async()=>{if(!S.out)return;const {blob,name}=S.out;
 window.addEventListener('resize',()=>{if(!S.playing&&!S.busy)rebuild({keepAudio:true,at:lastT});});
 // 휴대폰: 공유 창으로 사진첩 저장·인스타·카톡 공유 (안 되는 기기는 파일 받기)
 const MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+// ── 올리기 전 자동 점검 (막지 않고 알려만 줌) ──
+function factsCheck(){const w=[];const ev=S.purpose==='event'||S.purpose==='memorial';
+  const name=$('sName').value.trim(),addr=$('sAddr').value.trim(),phone=$('sPhone').value.trim();
+  const txt=[...lines(),...$('narrScript').value.split('\n')].join(' ');
+  if(!name)w.push(ev?'주인공·행사 이름이 비어 있어요.':'가게 이름이 비어 있어요.');
+  if(ev&&S.purpose==='event'&&!addr)w.push('초대인데 날짜·장소가 없어요. 2번 칸에 적어 주세요.');
+  const dg=phone.replace(/\D/g,'');if(phone&&(dg.length<9||dg.length>11))w.push('전화번호 자리 수를 확인해 주세요. ('+phone+')');
+  // 지난 날짜
+  const now=new Date();const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const re=/(?:(20\d\d)\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일/g;let m;
+  for(const src of [addr,txt]){re.lastIndex=0;while((m=re.exec(src))){const mo=+m[2],d=+m[3];if(mo<1||mo>12||d<1||d>31)continue;
+    let dt=new Date(m[1]?+m[1]:today.getFullYear(),mo-1,d);
+    if(!m[1]&&dt<today&&(today-dt)>200*864e5)dt=new Date(today.getFullYear()+1,mo-1,d);
+    if(dt<today){w.push(`${mo}월 ${d}일은 이미 지난 날짜예요. 날짜를 확인해 주세요.`);break;}}}
+  if(!ev){const big=['최고','1위','일등','100%','보장','무조건','완벽','최저가','유일'].filter(x=>txt.includes(x));
+    if(big.length)w.push('과장 표현('+big.join(', ')+')은 광고에 문제가 될 수 있어요.');
+    if(/\d[\d,]*\s*원|\d+\s*%|할인|무료|증정/.test(txt))w.push('가격·할인 내용이 있어요. 직접 확인한 내용인지 봐 주세요.');}
+  return [...new Set(w)];}
+function renderCheck(id){const box=$(id);if(!box)return;const ev=S.purpose==='event'||S.purpose==='memorial';const w=factsCheck();
+  const items=['이름·날짜·장소·전화번호가 맞아요',ev?'행사 내용은 가족·주최 측과 확인했어요':'가격·효능 같은 사실은 제가 직접 확인했어요','사진과 이름을 공개해도 괜찮아요'];
+  box.innerHTML='<b>✅ 올리기 전 확인</b>'+(w.length?w.map(x=>'<p class="warnL">⚠ '+x+'</p>').join(''):'<p class="okL">자동 점검: 눈에 띄는 문제는 없어요.</p>')+
+    items.map((t,i)=>`<label class="ck"><input type="checkbox" data-i="${i}">${t}</label>`).join('')+'<p class="hint ckDone" style="margin:0"></p>';
+  const upd=()=>{const all=[...box.querySelectorAll('input')].every(x=>x.checked);box.querySelector('.ckDone').textContent=all?'✓ 확인 완료! 안심하고 올리세요.':'체크하지 않아도 저장은 돼요.';};
+  box.querySelectorAll('input').forEach(x=>x.addEventListener('change',upd));upd();}
+
 // ── 한 장 포스터 ──
-let POSTER=null;
-// 파일 이름은 영어·숫자만 (일부 폰·브라우저가 한글 이름을 'download'로 바꿈)
+let POSTER=null,PDATA=null;
+const PS_KEY='kdi-poster-pref';
+function posterPref(){try{return JSON.parse(localStorage.getItem(PS_KEY)||'null');}catch(e){return null;}}
+// 업종·용도에 맞는 추천 3가지 (마지막에 고른 설정을 기억해 맨 앞에)
+function posterRecs(nPhotos){const ev=S.purpose==='event'||S.purpose==='memorial';const sq=(posterPref()||{}).size||'a4';
+  let r=ev?[{tpl:'invite',font:'serif'},{tpl:'basic',font:'serif'},{tpl:'grid',font:'sans'}]
+    :nPhotos>=3?[{tpl:'grid',font:'sans'},{tpl:'basic',font:'sans'},{tpl:'invite',font:'serif'}]
+    :[{tpl:'basic',font:'sans'},{tpl:'invite',font:'serif'},{tpl:'grid',font:'sans'}];
+  if(S.purpose==='memorial')r=[{tpl:'invite',font:'serif'},{tpl:'basic',font:'serif'},{tpl:'basic',font:'sans'}];
+  const p=posterPref();if(p&&p.tpl){r=[{tpl:p.tpl,font:p.font||'sans'},...r.filter(x=>!(x.tpl===p.tpl&&x.font===(p.font||'sans')))].slice(0,3);}
+  return r.map(x=>({...x,size:sq}));}
 function posterName(){const d=new Date();const z=(x)=>String(x).padStart(2,'0');return 'KDI_poster_'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'_'+z(d.getHours())+z(d.getMinutes());}
+function posterData(){const caps=lines();const name=$('sName').value.trim();const title=caps[0]||name||'우리 가게';
+  let pts=caps.slice(1).filter(x=>x!==title);if(pts.length>3)pts=[pts[0],pts[Math.floor(pts.length/2)],pts[pts.length-1]];
+  const line=$('sLine').value.trim();if(!pts.length&&line)pts=[line];const ph=photosOf();
+  return {title,points:pts,photos:ph.length?ph:images().photos,name,addr:$('sAddr').value.trim(),phone:$('sPhone').value.trim(),
+    line:pts[0]===line?'':line,kind:S.indKo||'',mood:S.mood,purpose:S.purpose,_real:ph.length};}
+async function drawPoster(ps,preview){if(ps.font==='serif')await KDIPoster.loadSerif();return KDIPoster.draw({...PDATA,...ps,preview});}
+async function pickPoster(ps,save){S.ps=ps;
+  document.querySelectorAll('#pTpl .pill').forEach(x=>x.classList.toggle('on',x.dataset.v===ps.tpl));
+  document.querySelectorAll('#pFont .pill').forEach(x=>x.classList.toggle('on',x.dataset.v===ps.font));
+  document.querySelectorAll('#pSize .pill').forEach(x=>x.classList.toggle('on',x.dataset.v===ps.size));
+  document.querySelectorAll('#posterThumbs button').forEach(b=>b.classList.toggle('on',b.dataset.k===JSON.stringify(ps)));
+  $('posterImg').src=(await drawPoster(ps,true)).toDataURL('image/jpeg',0.82);
+  if(save)try{localStorage.setItem(PS_KEY,JSON.stringify(ps));}catch(e){}}
 async function makePoster(){const m=$('posterMsg');m.textContent='포스터를 그리고 있어요…';$('posterGo').disabled=true;
   try{try{await document.fonts.load('900 60px "Noto Sans KR"');await document.fonts.load('700 40px "Noto Sans KR"');}catch(e){}
-    const caps=lines();const name=$('sName').value.trim();const title=caps[0]||name||'우리 가게';
-    let pts=caps.slice(1).filter(x=>x!==title);if(pts.length>3)pts=[pts[0],pts[Math.floor(pts.length/2)],pts[pts.length-1]];
-    if(!pts.length&&$('sLine').value.trim())pts=[$('sLine').value.trim()];
-    const ph=photosOf();const ev=S.purpose==='event'||S.purpose==='memorial';
-    POSTER=KDIPoster.draw({title,points:pts,photos:ph.length?ph:images().photos,name,addr:$('sAddr').value.trim(),phone:$('sPhone').value.trim(),
-      line:caps.length>1||!pts.length?$('sLine').value.trim():'',kind:S.indKo||'',mood:S.mood,purpose:S.purpose});
-    $('posterImg').src=POSTER.toDataURL('image/jpeg',0.8);$('posterBox').style.display='flex';
-    const w=[];if(!ph.length)w.push('사진을 넣지 않아 샘플 그림으로 그렸어요.');else if(KDIPoster.smallPhoto(ph[0]))w.push('첫 사진이 작아서 인쇄하면 흐릴 수 있어요.');
-    if(!caps.length)w.push('자막(4번 칸)을 쓰면 제목과 핵심 3줄이 채워져요.');
-    if(ev)w.push('🔒 이름·사진·장소가 들어가요. 공개하기 전에 꼭 확인해 주세요.');
+    PDATA=posterData();const recs=posterRecs(PDATA._real);const tb=$('posterThumbs');tb.innerHTML='';
+    for(const ps of recs){const c=await drawPoster(ps,false);const b=document.createElement('button');b.type='button';b.dataset.k=JSON.stringify(ps);
+      b.setAttribute('aria-label',{basic:'기본 안내',invite:'초대장',grid:'메뉴판·격자'}[ps.tpl]+' 포스터 고르기');
+      const im=document.createElement('img');const t=document.createElement('canvas');t.width=240;t.height=Math.round(240*c.height/c.width);t.getContext('2d').drawImage(c,0,0,t.width,t.height);im.src=t.toDataURL('image/jpeg',0.7);
+      b.appendChild(im);b.onclick=()=>pickPoster(ps,true);tb.appendChild(b);}
+    await pickPoster(recs[0],false);$('posterBox').style.display='flex';renderCheck('checkPoster');
+    const w=[];if(!PDATA._real)w.push('사진을 넣지 않아 샘플 그림으로 그렸어요.');if(!lines().length)w.push('자막(4번 칸)을 쓰면 제목과 핵심 줄이 채워져요.');
     m.textContent='✓ 다 그렸어요. '+w.join(' ');
   }catch(e){console.warn(e);m.textContent='포스터를 그리지 못했어요. 다시 눌러 주세요.';}finally{$('posterGo').disabled=false;}}
-async function savePoster(kind){if(!POSTER)return;const m=$('posterMsg');
-  const blob=kind==='pdf'?KDIPoster.pdf(POSTER):await KDIPoster.png(POSTER);const file=new File([blob],posterName()+(kind==='pdf'?'.pdf':'.png'),{type:blob.type});
-  if(canShareFile(file)){try{await navigator.share({files:[file],title:'KDI SHORTS 포스터'});m.textContent='✓ 보냈어요.';return;}catch(e){if(e&&e.name==='AbortError')return;}}
+async function savePoster(kind){if(!PDATA||!S.ps)return;const m=$('posterMsg');m.textContent='파일을 만들고 있어요…';
+  const c=await drawPoster(S.ps,false);
+  const blob=kind==='pdf'?KDIPoster.pdf(c):await KDIPoster.png(c);const file=new File([blob],posterName()+(kind==='pdf'?'.pdf':'.png'),{type:blob.type});
+  if(canShareFile(file)){try{await navigator.share({files:[file],title:'KDI SHORTS 포스터'});m.textContent='✓ 보냈어요.';return;}catch(e){if(e&&e.name==='AbortError'){m.textContent='';return;}}}
   const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);
   m.textContent='✓ '+file.name+' 저장했어요. (다운로드 폴더)';}
+function posterOpt(id,key){document.querySelectorAll('#'+id+' .pill').forEach(b=>b.onclick=()=>{if(!S.ps)return;pickPoster({...S.ps,[key]:b.dataset.v},true);});}
 function canShareFile(f){try{return !!(MOBILE&&navigator.canShare&&navigator.canShare({files:[f]}));}catch(e){return false;}}
 function outFile(){const {blob,name}=S.out;return new File([blob],name,{type:blob.type||'video/mp4'});}
 function updateSave(){if(!S.out)return;const ok=canShareFile(outFile());$('share').style.display=ok?'flex':'none';
