@@ -747,9 +747,14 @@ function idbPut(key,val){return new Promise(res=>{try{const r=indexedDB.open('kd
 async function loadVideo(blob){
   const url=URL.createObjectURL(blob);const el=document.createElement('video');
   el.muted=true;el.playsInline=true;el.preload='auto';el.src=url;
-  await new Promise((res,rej)=>{const to=setTimeout(()=>rej(new Error('timeout')),20000);el.onloadeddata=()=>{clearTimeout(to);res();};el.onerror=()=>{clearTimeout(to);rej(new Error('decode'));};});
+  el.setAttribute('playsinline','');
+  await new Promise((res,rej)=>{let fin=false;const end=(f,x)=>{if(fin)return;fin=true;clearTimeout(to);f(x);};const to=setTimeout(()=>end(rej,new Error('timeout')),25000);
+    el.onloadeddata=()=>end(res);el.oncanplay=()=>end(res);el.onerror=()=>end(rej,new Error('decode'));
+    // 아이폰: 재생 전에는 그림을 안 불러올 때가 있어 소리 끈 채로 잠깐 재생했다 멈춤
+    setTimeout(()=>{if(!fin&&el.readyState<2){try{const p=el.play();if(p)p.then(()=>{el.pause();el.currentTime=0;}).catch(()=>{});}catch(e){}}},1500);});
   el.onseeked=()=>{if(!S.playing&&DR)paint(lastT,true);};
-  let audio=null;try{const ac=new AudioContext();audio=await ac.decodeAudioData(await blob.arrayBuffer());ac.close();}catch(e){/* 소리 없는 영상 */}
+  // 원래 소리: 아주 큰 영상(250MB 넘음)은 폰 메모리가 모자라 화면이 꺼질 수 있어 건너뜀 (그림은 그대로 씀)
+  let audio=null;if(blob.size<=250*1048576){try{const ac=new AudioContext();audio=await ac.decodeAudioData(await blob.arrayBuffer());ac.close();}catch(e){/* 소리 없는 영상 */}}
   return {el,url,dur:el.duration,audio};
 }
 // 안드로이드 '공유 → KDI SHORTS'로 받은 파일 (서비스워커가 이 기기 안 'kdi-shorts-inbox'에 잠시 보관)
