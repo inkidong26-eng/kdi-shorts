@@ -95,6 +95,18 @@ main{max-width:1360px;padding:20px;gap:18px}
 .card{border-radius:16px;padding:18px;box-shadow:var(--sh)}
 .card h2{font-size:16px;display:flex;align-items:center;gap:8px}
 .card h2 .n{width:22px;height:22px;border-radius:50%;background:var(--ind);color:#fff;font-size:12px;display:inline-grid;place-items:center;flex:none}
+/* 대표 바(접기) */
+.card.acc{padding:0;gap:0;overflow:hidden}
+.card.acc>h2.accBar{margin:0;padding:12px 14px;min-height:64px;display:grid;grid-template-columns:auto 1fr auto;column-gap:10px;row-gap:2px;align-items:center;cursor:pointer;user-select:none}
+.accBar .n{grid-row:1/3}.accTitle{grid-column:2;min-width:0}.accChev{grid-column:3;grid-row:1/3}
+.card.acc>h2.accBar:focus-visible{outline:3px solid var(--ind);outline-offset:-3px}
+.accSum{grid-column:2;font-size:14px;font-weight:600;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.accSum:empty{display:none}
+.accSum.warn{color:var(--warn)}.accSum.ok::after{content:" ✓";color:var(--ok)}
+.accChev{font-size:24px;line-height:1;color:var(--sub);transition:transform .15s;padding:0 4px}.card.acc.open .accChev{transform:rotate(90deg)}
+.card.acc.needs{border-color:#E9C46A;background:#FFFDF5}
+.accBody{display:none;flex-direction:column;gap:10px;padding:0 16px 16px}.card.acc.open>.accBody{display:flex}
+#makeDock{display:none}
+@media(max-width:900px){#makeDock{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(16,32,64,.08)}#makeDock button{flex:1;height:56px;font-size:18px;font-weight:900}body{padding-bottom:90px}body.busy #makeDock button{opacity:.6}}
 .checkBox{border:1px solid #E7D9B8;background:#FFFBEF;border-radius:12px;padding:10px 14px;font-size:15px;display:flex;flex-direction:column;gap:6px}.checkBox:empty{display:none}.checkBox b{font-size:16px}.checkBox .ck{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}.checkBox .ck input{width:24px;height:24px;flex:none}.checkBox .warnL{color:var(--warn);font-weight:700;margin:0}.checkBox .okL{color:var(--ok);font-weight:700;margin:0}
 #posterThumbs button{flex:1;min-width:0;padding:4px;border:2px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}#posterThumbs button.on{border-color:var(--ind);box-shadow:0 0 0 2px var(--ind)}#posterThumbs img{width:100%;display:block;border-radius:6px}
 .summary{border:1px solid #C9D5EC;background:var(--navy3);border-radius:12px;font-size:16px;padding:12px 18px}
@@ -363,6 +375,7 @@ textarea{border-color:var(--line2)}
     </section>
   </div>
 </main>
+<div id="makeDock"><button class="btn main" type="button" id="makeDockBtn">🎬 영상 만들기 →</button></div>
 <div id="backBar" role="dialog" aria-label="받은 음악 넣기"><span style="flex:1">🎵 수노에서 음악 받으셨나요?</span><button class="btn" id="backPick">받은 음악 넣기</button><button class="x" id="backX" aria-label="닫기">×</button></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js"></script>
@@ -749,6 +762,43 @@ $('backPick').onclick=()=>{$('bgm').click();};
 $('backX').onclick=()=>{$('backBar').style.display='none';try{sessionStorage.removeItem('kdi-suno-at');}catch(e){}S.sunoAt=0;};
 $('safe').onclick=()=>{S.safe=!S.safe;$('safe').textContent=S.safe?'가림 영역 끄기':'가림 영역 보기';$('safe').setAttribute('aria-pressed',S.safe);if(!S.playing)paint(0);};
 $('play').onclick=()=>togglePlay();$('make').onclick=make;
+// ── 대표 바(접기): 칸마다 한 줄 요약, 하나만 열림. 안의 기능·id는 그대로 두고 모양만 바꿈 ──
+const ACC=[];
+function accSum(card){const id=card.dataset.acc;const ph=S.media.filter(m=>m.kind==='photo').length,vd=S.media.length-ph;
+  const ev=S.purpose==='event'||S.purpose==='memorial';const MK={calm:'차분하게',lively:'경쾌하게',luxe:'고급스럽게',cute:'귀엽게',trendy:'트렌디하게',warm:'따뜻하게'};
+  try{switch(id){
+    case 'media':return S.media.length?{t:`사진 ${ph}장${vd?' · 영상 '+vd+'개':''}`,ok:1}:{t:'아직 없어요 (샘플로 만들어요)',w:1};
+    case 'store':{const n=$('sName').value.trim();if(!n)return {t:(ev?'이름':'가게 이름')+'이 비어 있어요',w:1};const f=factsCheck().filter(x=>/전화|날짜|이름/.test(x));
+      return f.length?{t:f[0].replace(/\.$/,''),w:1}:{t:n+($('sPhone').value.trim()?' · '+$('sPhone').value.trim():''),ok:1};}
+    case 'len':return {t:`${S.aspect==='9:16'?'세로':'가로'} · ${fmt(DR?DR.total:PL(S.len).total)}`};
+    case 'text':{const n=lines().length;return n?{t:`자막 ${n}줄 · 나레이션 ${S.narrOn?'켬':'끔'}`,ok:1}:{t:'자막이 없어요 (✨ AI가 써 줘요)',w:1};}
+    case 'fx':return {t:MK[S.mood]||'효과'};
+    case 'sound':{const b=($('bgmNow').textContent||'').replace(/\s+/g,' ').trim();return {t:(b?b.replace(/^지금 배경음\s*[:：]\s*/,'').slice(0,24):'배경음')+(S.narrOn?' · 나레이션':'')};}
+    case 'poster':return S.ps?{t:'만들었어요',ok:1}:{t:'아직 안 만들었어요'};
+  }}catch(e){}return {t:''};}
+function accRefresh(){ACC.forEach(c=>{const s=accSum(c);const el=c.querySelector('.accSum');el.textContent=s.t||'';el.className='accSum'+(s.w?' warn':s.ok?' ok':'');c.classList.toggle('needs',!!s.w);});}
+let accT=0;const accLater=()=>{clearTimeout(accT);accT=setTimeout(accRefresh,300);};
+function accOpen(card,open,noScroll){ACC.forEach(c=>{const on=c===card&&open;c.classList.toggle('open',on);c.querySelector('h2').setAttribute('aria-expanded',on?'true':'false');});
+  if(open&&!noScroll)setTimeout(()=>{try{card.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}},50);}
+function initAcc(){const names=['media','store','len','text','fx','sound'];
+  [...document.querySelectorAll('#editor > section.card')].filter(c=>!c.classList.contains('teachOnly')&&c.querySelector(':scope > h2 .n')).forEach((c,i)=>{c.dataset.acc=names[i]||('c'+i);ACC.push(c);});
+  const pc=$('posterCard');if(pc){pc.dataset.acc='poster';ACC.push(pc);}
+  ACC.forEach(card=>{const h=card.querySelector(':scope > h2');const body=document.createElement('div');body.className='accBody';
+    while(h.nextSibling)body.appendChild(h.nextSibling);card.appendChild(body);card.classList.add('acc');h.classList.add('accBar');
+    h.setAttribute('role','button');h.tabIndex=0;h.setAttribute('aria-expanded','false');
+    const tt=document.createElement('span');tt.className='accTitle';[...h.childNodes].filter(n=>!(n.classList&&n.classList.contains('n'))).forEach(n=>tt.appendChild(n));h.appendChild(tt);
+    const sm=document.createElement('span');sm.className='accSum';const ch=document.createElement('span');ch.className='accChev';ch.textContent='›';ch.setAttribute('aria-hidden','true');h.append(sm,ch);
+    const tg=()=>accOpen(card,!card.classList.contains('open'));h.addEventListener('click',tg);h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tg();}});});
+  document.addEventListener('input',accLater,true);document.addEventListener('change',accLater,true);document.addEventListener('click',accLater,true);
+  accRefresh();
+  // 처음엔 덜 채운 칸을 열어 줌
+  const first=ACC.find(c=>c.dataset.acc==='media'&&!S.media.length)||ACC.find(c=>c.dataset.acc==='store'&&!$('sName').value.trim());if(first)accOpen(first,true,true);}
+// 아래 고정 [영상 만들기]: 만들기 칸으로 가서 누름
+$('makeDockBtn').onclick=()=>{const mk=$('make');try{mk.closest('section').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}if(!S.busy)mk.click();};
+// 가게 이름이 비었으면 한 번 물어봄 (그냥 만들기도 가능)
+document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('#make'))return;if(S.busy||$('sName').value.trim())return;
+  const ev=S.purpose==='event'||S.purpose==='memorial';
+  if(!confirm((ev?'주인공·행사 이름':'가게 이름')+'이 비어 있어요. 끝 화면에 이름 없이 만들까요?\n\n[취소]를 누르면 이름 칸을 열어 드려요.')){e.preventDefault();e.stopImmediatePropagation();const c=ACC.find(x=>x.dataset.acc==='store');if(c){accOpen(c,true);setTimeout(()=>$('sName').focus(),400);}}},true);
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(lastResult||'');$('copy').textContent='✓ 복사했어요';}catch(e){const b=$('copyBox');b.value=lastResult||'';b.style.display='block';b.select();$('copy').textContent='아래 글을 길게 눌러 복사하세요';}};
 $('dl').onclick=async()=>{if(!S.out)return;const {blob,name}=S.out;
   try{const c=window.claude&&await window.claude.use('downloads');
@@ -929,7 +979,7 @@ async function fromStore(){
   const lg=await idbGet('logo');if(lg){S.logo=await loadImg(lg);$('logoBtn').textContent='로고 바꾸기 (가져옴 ✓)';}
 }
 
-(async()=>{await fromStore();applyPurpose();try{VP&&VP.redraw();}catch(e){}try{await fromInbox();}catch(e){console.warn(e);}try{const tc=sessionStorage.getItem('kdi-teacher');if(tc)checkTeach(tc,true);}catch(e){}initScript();loadQuota();try{await document.fonts.load('900 60px "Noto Sans KR"');await document.fonts.load('500 40px "Noto Sans KR"');}catch(e){}rebuild();
+(async()=>{await fromStore();applyPurpose();try{initAcc();}catch(e){console.warn('acc',e);}try{VP&&VP.redraw();}catch(e){}try{await fromInbox();}catch(e){console.warn(e);}try{const tc=sessionStorage.getItem('kdi-teacher');if(tc)checkTeach(tc,true);}catch(e){}initScript();loadQuota();try{await document.fonts.load('900 60px "Noto Sans KR"');await document.fonts.load('500 40px "Noto Sans KR"');}catch(e){}rebuild();try{accRefresh();}catch(e){}
   if(!window.VideoEncoder)$('status').innerHTML='<span class="err">이 브라우저는 빠른 영상 만들기(WebCodecs)를 지원하지 않아요. 크롬 최신 버전을 권장합니다. (실시간 녹화로 대신 만들 수 있어요)</span>';})();
 })();
 </script>
