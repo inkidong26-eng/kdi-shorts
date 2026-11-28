@@ -10,6 +10,8 @@ import InstallButton from './InstallButton';
 import Icon from './Icon';
 import { SceneField, SceneJar } from './Scenes';
 import { startSession, load, rememberName, recallName, forgetName } from '../lib/local';
+import MemberBox from './MemberBox';
+import { getMe } from '../lib/authClient';
 
 const cleanCode = (v) => v.toUpperCase().replace(/\s+/g, '');
 
@@ -41,6 +43,12 @@ function Showcase() {
   );
 }
 
+// 회원 기능이 켜지면 수업 코드 입장은 접어서 보여 줌 (전환 기간)
+function Wrap({ on, children }) {
+  if (!on) return children;
+  return <details className="legacy"><summary>수업 코드로 입장 (기존 방식)</summary><div>{children}</div></details>;
+}
+
 export default function Entry() {
   const router = useRouter();
   const [code, setCode] = useState('');
@@ -53,12 +61,16 @@ export default function Entry() {
   const [bad, setBad] = useState(''); // 'code' | 'name'
   const codeRef = useRef(null);
   const nameRef = useRef(null);
+  const [me, setMe] = useState(null); // 회원 기능 상태 (꺼져 있으면 예전 화면 그대로)
+  const refreshMe = () => getMe().then(setMe);
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const qc = q.get('code');
     if (qc) setCode(cleanCode(qc).slice(0, 20));
-    if (q.get('need')) setNotice('먼저 입장해 주세요. 접속 코드와 상호를 넣으면 바로 이어져요.');
+    if (q.get('need')) setNotice('먼저 입장해 주세요.');
+    if (q.get('loginError')) setNotice('로그인하지 못했어요. 다시 눌러 주세요.');
+    refreshMe();
     const n = recallName();
     if (n) { setName(n); setSaved(true); }
     const cur = load();
@@ -83,7 +95,7 @@ export default function Entry() {
         if (/코드/.test(msg)) { setBad('code'); codeRef.current?.focus(); codeRef.current?.select(); }
         return;
       }
-      startSession({ code: c, name: n, sessionId: j.sessionId, remaining: j.remaining });
+      startSession({ code: c, name: n, sessionId: j.sessionId, remaining: j.remaining, member: false });
       rememberName(n);
       router.push('/store');
     } catch {
@@ -91,11 +103,13 @@ export default function Entry() {
     } finally { setBusy(false); }
   }
 
+  const member = !!(me && me.enabled);
+  const legacy = !member || me.legacyCode !== false;
   return (
     <>
       <Steps now={1} />
       <div className="entry">
-        <form className="card cream entryCard" onSubmit={go} noValidate>
+        <div className="card cream entryCard">
           <div>
             <span className="chip">이제 내 생각이 영상이 돼요</span>
             <h1>홍보 쇼츠 영상<br />바로 만들기</h1>
@@ -108,6 +122,11 @@ export default function Entry() {
               <button type="button" className="btn" onClick={() => router.push('/store')}>이어서 하기 →</button>
             </div>
           )}
+          {member && <MemberBox me={me} onRefresh={refreshMe} />}
+          {member && legacy && <div className="orline">또는</div>}
+          {(!member || legacy) && (
+          <form onSubmit={go} noValidate style={{ display: 'contents' }}>
+          <Wrap on={member}>
           <label>접속 코드
             <span className="inIcon"><Icon name="key" size={18} /><input ref={codeRef} className="code" type="text" value={code} onChange={(e) => setCode(cleanCode(e.target.value))}
               placeholder="예: KD0101" autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="next"
@@ -122,9 +141,12 @@ export default function Entry() {
             )}
           </label>
           {err && <p className="err" role="alert">{err}</p>}
-          <button className="btn main" type="submit" disabled={busy}>{busy ? '확인 중…' : <>시작하기 <Icon name="arrow" size={20} /></>}</button>
+          <button className={member ? 'btn' : 'btn main'} type="submit" disabled={busy} style={member ? { minHeight: 50, fontSize: 16 } : undefined}>{busy ? '확인 중…' : <>{member ? '수업 코드로 입장' : '시작하기'} <Icon name="arrow" size={20} /></>}</button>
+          </Wrap>
+          </form>
+          )}
           <InstallButton />
-        </form>
+        </div>
         <Showcase />
       </div>
     </>
