@@ -193,8 +193,9 @@ textarea{border-color:var(--line2)}
     <section class="card">
       <h2><span class="n">4</span>장면 자막 (한 줄에 한 장면)</h2>
       <textarea id="script" rows="8" aria-label="장면 자막" placeholder="한 줄에 한 장면씩 자막을 써 주세요.&#10;비워 두면 자막 없이 만들어져요."></textarea>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn" id="capUser" style="display:none">📝 앞 화면 글 넣기</button><button type="button" class="btn" id="capEx">💡 업종 예시 자막 넣기</button><span class="hint" id="capExMsg"></span></div>
-      <p class="hint">앞 화면에서 쓴 글이 먼저 자막으로 들어가요. 예시 버튼은 <b>빈 줄만</b> 채우고, 쓴 자막은 길이·사진을 바꿔도 그대로 남아요. 줄을 고치면 미리보기에 바로 반영돼요.</p>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn" id="aiWrite" style="color:#fff;background:var(--ind);border-color:var(--ind);font-weight:900">✨ AI가 자막·나레이션 써 주기</button><button type="button" class="btn" id="capUser" style="display:none">📝 앞 화면 글 넣기</button><button type="button" class="btn" id="capEx">💡 업종 예시 자막 넣기</button><span class="hint" id="capExMsg"></span></div>
+      <p class="hint" id="aiWriteMsg" role="status" style="margin:0;font-weight:700;color:var(--ind)"></p>
+      <p class="hint">✨ 버튼은 가게 이름·자랑 한 줄·업종을 보고 장면 수에 맞춰 자막과 나레이션을 함께 써 줘요. 앞 화면에서 쓴 글이 먼저 자막으로 들어가요. 예시 버튼은 <b>빈 줄만</b> 채우고, 쓴 자막은 길이·사진을 바꿔도 그대로 남아요. 줄을 고치면 미리보기에 바로 반영돼요.</p>
     </section>
     <section class="card">
       <h2><span class="n">5</span>움직임 효과</h2>
@@ -398,6 +399,21 @@ function fillBlanks(src,what){const n=sceneCount(S.len);const cur=$('script').va
   while(out.length&&!out[out.length-1])out.pop();
   $('capExMsg').textContent=k?`빈 줄 ${k}개를 ${what}로 채웠어요.`+(what==='예시'?' 우리 가게에 맞게 고쳐 주세요.':''):(pool.length?'이미 장면 수만큼 자막이 있어요.':'더 넣을 새 글이 없어요.');
   if(k){$('script').value=out.join('\n');saveScript();apply(S.narrOn&&!S.playing);}}
+async function aiWrite(){const m=$('aiWriteMsg');const name=$('sName').value.trim();
+  if(!name){m.innerHTML='<span class="err">가게 이름을 먼저 적어 주세요. (가게 정보 칸)</span>';$('sName').focus();return;}
+  if(($('script').value.trim()||$('narrScript').value.trim())&&!confirm('지금 써 둔 자막·나레이션을 AI가 쓴 글로 바꿀까요?'))return;
+  const b=$('aiWrite');b.disabled=true;m.textContent='✨ AI가 글을 쓰고 있어요… (10초쯤 걸려요)';
+  let sid='';try{sid=(JSON.parse(localStorage.getItem('kdi-shorts.v1')||'{}')||{}).sessionId||'';}catch(e){}
+  try{const r=await fetch('/api/script',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:sid,code:S.teacher||undefined,
+      store:{name,line:$('sLine').value,addr:$('sAddr').value},industry:S.indKo||'',scenes:sceneCount(S.len),lengthSec:S.len,userText:USER.join(' ')})});
+    const j=await r.json().catch(()=>({}));
+    if(!j.ok){m.innerHTML='<span class="err">'+(j.error||'AI가 글을 쓰지 못했어요. 잠시 뒤 다시 눌러 주세요.')+'</span>';return;}
+    $('script').value=j.captions.join('\n');saveScript();$('narrScript').value=j.narration.join('\n');
+    let t='✓ 다 썼어요. 마음에 안 드는 줄은 직접 고치세요.'+(S.narrOn?'':' 나레이션으로 읽어 주려면 아래 나레이션 "켜기"를 눌러 주세요.');
+    if(j.flagged&&j.flagged.length)t+=' ⚠ '+j.flagged.map(f=>f.scene+'번').join(', ')+' 장면은 광고에 쓰면 안 되는 표현('+[...new Set(j.flagged.flatMap(f=>f.words))].join(', ')+')이 있어 비워 뒀어요. 직접 채워 주세요.';
+    m.textContent=t;apply(S.narrOn&&!S.playing);
+  }catch(e){m.innerHTML='<span class="err">인터넷 연결을 확인하고 다시 눌러 주세요.</span>';}
+  finally{b.disabled=false;}}
 function fillExample(){fillBlanks(S.indCaps&&S.indCaps.length?S.indCaps:SAMPLE,'예시');}
 
 // 장면: 앞 화면에서 넣은 순서대로 사진·영상을 이어 붙이고, 자막 줄을 장면 순서대로 붙임
@@ -445,6 +461,8 @@ function showSummary(){const pl=PL(S.len);const nv=pl.scenes.filter(x=>x.kind===
   if(nPh>pl.photoScenes&&pl.photoScenes>0)h+=`<p class="warn">사진 ${nPh}장 중 ${pl.photoScenes}장만 영상에 들어가요. 길이 막대를 오른쪽으로 밀면 더 많이 들어가요.</p>`;
   if(pl.repeats)h+=`<p class="warn">사진 ${nPh}장 → 사진 장면 ${pl.photoScenes}개라 같은 사진이 반복돼요.</p>`;
   if(tot>pl.total+0.5)h+=`<p class="warn">나레이션이 길어서 ${fmt(pl.total)} → ${fmt(tot)}로 늘어나요. 줄이려면 나레이션 글을 짧게 고쳐 주세요.</p>`;
+  if(!window.VideoEncoder||!window.AudioEncoder)h+=`<p class="warn">⏱ 이 폰은 영상을 틀면서 녹화하는 방식이라 영상 길이(${fmt(tot)})만큼 시간이 걸려요. 만드는 동안 화면을 끄지 마세요.</p>`;
+  try{const mv=missingVoices().length;if(mv)h+=`<p class="warn">🔊 나레이션 목소리 ${mv}줄을 먼저 만들고 영상을 만들어요. 조금 더 걸려요.</p>`;}catch(e){}
   if(pl.short)h+=`<p class="warn">영상이 짧아서 고른 길이(${fmt(S.len)})보다 짧은 ${fmt(pl.total)}로 만들어요.</p>`;
   $('summary').innerHTML=h;}
 
@@ -666,7 +684,7 @@ $('photoBtn').onclick=()=>$('photos').click();$('logoBtn').onclick=()=>$('logo')
 $('logo').onchange=async(e)=>{stop();S.logo=e.target.files[0]?await loadImg(e.target.files[0]):null;rebuild();};
 ['sName','sPhone','sAddr','sLine'].forEach(id=>$(id).addEventListener('input',()=>apply(false)));
 $('script').addEventListener('input',()=>{saveScript();apply(S.narrOn&&!S.playing);});
-$('capEx').onclick=fillExample;$('capUser').onclick=()=>fillBlanks(USER,'앞 화면 글');
+$('capEx').onclick=fillExample;$('aiWrite').onclick=aiWrite;$('capUser').onclick=()=>fillBlanks(USER,'앞 화면 글');
 ['click','keyup'].forEach(ev=>$('script').addEventListener(ev,jumpToLine));
 // 고른 소리 파일 빼기
 // 배경음: 직접 고른 파일 > 공유로 받은 파일 > 분위기별 기본 배경음
