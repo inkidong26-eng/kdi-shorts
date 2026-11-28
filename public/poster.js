@@ -85,13 +85,16 @@
   }
   function infoBox(ctx, o, x, y, w, maxH, c, font) {
     const info = [o.addr, o.phone].filter(Boolean).join('  ·  ');
-    const rows = 1 + (info ? 1 : 0) + (o.line ? 1 : 0); const h = Math.min(maxH, 50 + rows * 58);
+    const rows = 1 + (info ? 1 : 0) + (o.line ? 1 : 0) + (o.linkText ? 1 : 0); let h = Math.min(maxH, 50 + rows * 58);
+    if (o.qr) h = Math.max(h, Math.min(maxH, 200));
     const by = y + maxH - h;
     ctx.fillStyle = c.card; round(ctx, x, by, w, h, 26); ctx.fill(); ctx.strokeStyle = c.acc; ctx.lineWidth = 4; ctx.stroke();
+    if (o.qr) { const q = h - 36; ctx.drawImage(o.qr, x + w - q - 18, by + 18, q, q); w -= q + 30; }
     let ly = by + 72;
     ctx.fillStyle = c.dark; ctx.font = `900 50px ${font}`; ctx.fillText(wrap(ctx, o.name || '', w - 100, 1)[0] || '', x + 48, ly);
     if (info) { ly += 56; ctx.font = `500 34px ${font}`; ctx.fillStyle = '#444'; ctx.fillText(wrap(ctx, info, w - 100, 1)[0], x + 48, ly); }
     if (o.line) { ly += 54; ctx.fillStyle = c.acc; ctx.font = `700 34px ${font}`; ctx.fillText(wrap(ctx, o.line, w - 100, 1)[0], x + 48, ly); }
+    if (o.linkText) { ly += 50; ctx.fillStyle = '#1a56b0'; ctx.font = `500 30px ${FONTS.sans}`; ctx.fillText(wrap(ctx, '🔗 ' + o.linkText, w - 100, 1)[0], x + 48, ly); }
   }
   function points(ctx, pts, x, y, w, room, c, font) {
     if (!pts.length || room < 60) return;
@@ -131,7 +134,8 @@
     if (!o.gray) { ctx.lineWidth = 1.5; ctx.strokeRect(50, 50, W - 100, H - 100); }
     ctx.textAlign = 'center';
     // 아래 묶음(구분선·날짜장소·이름·연락처) 높이 먼저 계산
-    ctx.font = `900 ${52 * k}px ${font}`; const al = o.addr ? wrap(ctx, o.addr, W - 200, 2) : []; const alh = 66 * k;
+    const qs = o.qr ? (sq ? 150 : 190) : 0; const bw = o.qr ? W - 2 * (qs + 90) : W - 200; // QR이 있으면 아래 글 폭을 줄여 겹치지 않게
+    ctx.font = `900 ${52 * k}px ${font}`; const al = o.addr ? wrap(ctx, o.addr, bw, 3) : []; const alh = 66 * k;
     // 초대의 글이 있으면 그 글을(문단 유지, 최대 7줄), 없으면 한마디를
     const msg = o.letter || o.line || o.points[0] || ''; const long = !!o.letter;
     const mfs = (long ? 34 : 40) * k; ctx.font = `500 ${mfs}px ${font}`;
@@ -156,9 +160,11 @@
     let by = H - bottomH;
     ctx.strokeStyle = c.acc; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - 120, by); ctx.lineTo(cx + 120, by); ctx.stroke(); by += 40 * k + alh * 0.8;
     if (al.length) { ctx.fillStyle = c.acc; ctx.font = `900 ${52 * k}px ${font}`; al.forEach((l, i) => ctx.fillText(l, cx, by + i * alh)); by += alh * al.length; }
-    ctx.fillStyle = c.dark; ctx.font = `700 ${46 * k}px ${font}`; ctx.fillText(wrap(ctx, o.name || '', W - 200, 1)[0] || '', cx, by + 10 * k);
+    ctx.fillStyle = c.dark; ctx.font = `700 ${46 * k}px ${font}`; ctx.fillText(wrap(ctx, o.name || '', bw, 1)[0] || '', cx, by + 10 * k);
     if (o.phone) { ctx.fillStyle = '#666'; ctx.font = `500 ${34 * k}px ${font}`; ctx.fillText(o.phone, cx, by + 66 * k); }
+    if (o.linkText) { ctx.fillStyle = '#1a56b0'; ctx.font = `500 ${28 * k}px ${FONTS.sans}`; ctx.fillText(wrap(ctx, '🔗 ' + o.linkText, W - 260, 1)[0], cx, H - 70); }
     ctx.textAlign = 'left';
+    if (o.qr) { const q = qs; ctx.fillStyle = '#fff'; ctx.fillRect(W - q - 74, H - q - 74, q + 16, q + 16); ctx.drawImage(o.qr, W - q - 66, H - q - 66, q, q); }
   }
 
   // ③ 메뉴판·격자형: 사진 4칸 + 칸마다 짧은 설명
@@ -216,7 +222,16 @@
     add(x + `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
     return new Blob(parts, { type: 'application/pdf' });
   }
+  // QR 코드 그림 만들기 (qrcode-generator가 불러와져 있어야 함)
+  function qrCanvas(text) {
+    if (!window.qrcode || !text) return null;
+    const q = window.qrcode(0, 'M'); q.addData(text); q.make(); const n = q.getModuleCount(); const cell = 8, pad = 4 * cell;
+    const cv = document.createElement('canvas'); cv.width = cv.height = n * cell + pad * 2; const g = cv.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#000';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect(pad + c * cell, pad + r * cell, cell, cell);
+    return cv;
+  }
   const png = (canvas) => new Promise((res) => canvas.toBlob((b) => res(b), 'image/png'));
   const smallPhoto = (el) => { if (!el) return false; const s = sizeOf(el); return Math.min(s.w, s.h) < 700; };
-  window.KDIPoster = { draw, pdf, png, smallPhoto, loadSerif, SIZES };
+  window.KDIPoster = { draw, pdf, png, smallPhoto, loadSerif, qrCanvas, SIZES };
 })();

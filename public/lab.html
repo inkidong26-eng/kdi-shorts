@@ -186,6 +186,20 @@ textarea{border-color:var(--line2)}
       </div>
       <label>주소<input id="sAddr" type="text" placeholder="비워 두면 안 나와요"></label>
       <label>마지막 한마디<input id="sLine" type="text" placeholder="예: 온라인몰에서 만나세요"></label>
+      <details class="letter" id="linkBox">
+        <summary>🔗 링크·QR로 정보 채우기 <small>(예식장·장례식장·청첩장·블로그·유튜브)</small></summary>
+        <div class="letterIn">
+          <p class="hint" style="margin:0">종이 청첩장·부고장의 <b>QR을 찍거나</b>, 받은 <b>링크를 붙여 넣으면</b> 이름·날짜·장소·전화를 찾아 드려요. 넣기 전에 꼭 확인해요.</p>
+          <button class="btn" id="qrBtn" type="button" style="height:52px">📷 QR 사진으로 읽기</button>
+          <input type="file" id="qrFile" accept="image/*" hidden>
+          <label>링크 주소<input id="linkUrl" type="url" inputmode="url" autocomplete="off" placeholder="https:// 로 시작하는 주소를 붙여 넣으세요"></label>
+          <button class="btn main" id="linkGo" type="button" style="height:52px">🔍 정보 읽어 오기</button>
+          <p class="hint" id="linkMsg" role="status" style="margin:0;font-weight:700"></p>
+          <div id="linkFound" style="display:flex;flex-direction:column;gap:6px"></div>
+          <div class="row" id="linkOut"><span class="lab2" style="width:auto">포스터에 링크</span><button class="pill" data-v="qr">QR 코드로</button><button class="pill" data-v="text">주소 글자로</button><button class="pill on" data-v="none">넣지 않기</button></div>
+          <p class="hint" style="margin:0">사진·영상은 가져오지 않아요(저작권). 유튜브는 QR이나 주소로 연결만 해요. 링크 사진 속 QR은 이 폰 안에서만 읽어요.</p>
+        </div>
+      </details>
     </section>
     <section class="card">
       <h2><span class="n">3</span>화면 비율과 길이</h2>
@@ -512,6 +526,53 @@ function letterToNarr(){const t=$('letter').value.trim();const m=$('lMsg');if(!t
   while(parts.length>n){let k=0,best=1e9;for(let i=0;i<parts.length-1;i++){const L2=parts[i].length+parts[i+1].length;if(L2<best){best=L2;k=i;}}parts.splice(k,2,parts[k]+' '+parts[k+1]);}
   if(($('narrScript').value.trim())&&!confirm('지금 나레이션 글을 초대의 글로 바꿀까요?'))return;
   $('narrScript').value=parts.join('\n');apply(false);m.textContent='✓ 나레이션 칸에 넣었어요.'+(S.narrOn?'':' 소리 칸에서 나레이션 [켜기]를 눌러 주세요.');}
+// ── 링크·QR로 정보 채우기 ──
+S.link={url:'',mode:'none',title:''};
+function linkKey(){let sid='lab';try{sid=(JSON.parse(localStorage.getItem('kdi-shorts.v1')||'{}')||{}).sessionId||'lab';}catch(e){}return 'kdi-link.'+sid;}
+function saveLink(){try{localStorage.setItem(linkKey(),JSON.stringify(S.link));}catch(e){}}
+function loadScriptOnce(src){return new Promise((res,rej)=>{if(document.querySelector('script[data-src="'+src+'"]'))return res();const t=document.createElement('script');t.src=src;t.dataset.src=src;t.onload=()=>res();t.onerror=()=>rej(new Error('load'));document.head.appendChild(t);});}
+async function decodeQR(file){const bmp=await createImageBitmap(file);
+  if('BarcodeDetector' in window){try{const f=await BarcodeDetector.getSupportedFormats();if(f.includes('qr_code')){const r=await new BarcodeDetector({formats:['qr_code']}).detect(bmp);if(r&&r[0])return r[0].rawValue;}}catch(e){}}
+  await loadScriptOnce('/vendor/jsQR.js');
+  for(const max of [1000,1600,700]){const k=Math.min(1,max/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+    const g=c.getContext('2d');g.drawImage(bmp,0,0,c.width,c.height);const d=g.getImageData(0,0,c.width,c.height);const q=window.jsQR&&jsQR(d.data,c.width,c.height,{inversionAttempts:'attemptBoth'});if(q&&q.data)return q.data;}
+  return '';}
+const LINK_LABEL={name:'이름',date:'날짜',time:'시간',place:'장소',address:'주소',phone:'전화',line:'한마디'};
+async function readLink(){const m=$('linkMsg');const url=$('linkUrl').value.trim();$('linkFound').innerHTML='';
+  if(!/^https?:\/\//i.test(url)){m.innerHTML='<span class="err">https:// 로 시작하는 주소를 넣어 주세요.</span>';return;}
+  const b=$('linkGo');b.disabled=true;m.textContent='🔍 링크를 읽고 있어요… (10초쯤)';
+  let sid='';try{sid=(JSON.parse(localStorage.getItem('kdi-shorts.v1')||'{}')||{}).sessionId||'';}catch(e){}
+  try{const r=await fetch('/api/link',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:sid,code:S.teacher||undefined,url})});
+    const j=await r.json().catch(()=>({}));
+    S.link.url=url;S.link.title=j&&j.title||'';saveLink();
+    if(!j.ok){m.innerHTML='<span class="err">'+(j.error||'이 링크는 읽지 못했어요. 직접 적어 주세요.')+'</span> 링크는 포스터에 QR·주소로 넣을 수 있어요.';return;}
+    if(j.kind==='youtube'){m.textContent='▶ 유튜브 영상이에요'+(j.title?' — '+j.title:'')+'. 영상은 가져오지 않고, 포스터에 QR이나 주소로 연결할 수 있어요.';lOut('qr');return;}
+    const f=j.fields||{};const ev=S.purpose==='event'||S.purpose==='memorial';
+    const when=[f.date,f.time].filter(Boolean).join(' ');const where=f.place||f.address||'';
+    const rows=[];if(f.name)rows.push(['sName',f.name]);
+    if(ev){const v=[when,where].filter(Boolean).join(', ');if(v)rows.push(['sAddr',v]);}else{if(f.address||f.place)rows.push(['sAddr',f.address||f.place]);}
+    if(f.phone)rows.push(['sPhone',f.phone]);if(f.line)rows.push(['sLine',f.line]);
+    if(!rows.length){m.textContent='읽었지만 이름·날짜·장소를 찾지 못했어요'+(j.title?' ('+j.title+')':'')+'. 직접 적어 주세요.';return;}
+    m.textContent='찾았어요'+(j.title?' — '+j.title:'')+'. 맞는 것만 체크하고 [채우기]를 눌러 주세요.';
+    const box=$('linkFound');const NAMES={sName:ev?'이름':'상호',sAddr:ev?'날짜·장소':'주소',sPhone:'전화',sLine:'한마디'};
+    rows.forEach(([id,v])=>{const cur=$(id).value.trim();const l=document.createElement('label');l.className='ck2';l.style.alignItems='flex-start';
+      const c=document.createElement('input');c.type='checkbox';c.checked=!cur;c.dataset.id=id;c.dataset.v=v;
+      const t=document.createElement('span');t.textContent=NAMES[id]+': '+v+(cur&&cur!==v?' (지금: '+cur+')':'');l.append(c,t);box.appendChild(l);});
+    const fb=document.createElement('button');fb.type='button';fb.className='btn main';fb.textContent='✓ 체크한 것 채우기';fb.style.height='52px';
+    fb.onclick=()=>{let n=0;box.querySelectorAll('input:checked').forEach(c=>{$(c.dataset.id).value=c.dataset.v;n++;});apply(false);accLater&&accLater();m.textContent='✓ '+n+'개를 채웠어요. 위 칸에서 한 번 더 확인해 주세요.';box.innerHTML='';};
+    box.appendChild(fb);
+  }catch(e){m.innerHTML='<span class="err">인터넷 연결을 확인하고 다시 눌러 주세요.</span>';}finally{b.disabled=false;}}
+function lOut(v){S.link.mode=v;saveLink();document.querySelectorAll('#linkOut .pill').forEach(b=>b.classList.toggle('on',b.dataset.v===v));}
+function initLink(){try{const v=JSON.parse(localStorage.getItem(linkKey())||'null');if(v&&v.url){S.link=v;$('linkUrl').value=v.url;}}catch(e){}lOut(S.link.mode||'none');
+  document.querySelectorAll('#linkOut .pill').forEach(b=>b.onclick=()=>{if(b.dataset.v!=='none'&&!$('linkUrl').value.trim()){$('linkMsg').textContent='먼저 링크 주소를 넣어 주세요.';return;}S.link.url=$('linkUrl').value.trim();lOut(b.dataset.v);});
+  $('linkUrl').addEventListener('change',()=>{S.link.url=$('linkUrl').value.trim();saveLink();});
+  $('linkGo').onclick=readLink;$('qrBtn').onclick=()=>$('qrFile').click();
+  $('qrFile').onchange=async(e)=>{const f=e.target.files[0];e.target.value='';if(!f)return;const m=$('linkMsg');m.textContent='📷 QR을 읽고 있어요…';
+    try{const t=await decodeQR(f);if(!t){m.innerHTML='<span class="err">QR을 찾지 못했어요. QR이 화면 가운데에 크게 나오게 다시 찍어 주세요.</span>';return;}
+      if(!/^https?:\/\//i.test(t)){m.textContent='QR 안의 글: '+t.slice(0,80)+' (링크가 아니에요)';return;}
+      $('linkUrl').value=t;S.link.url=t;saveLink();m.textContent='✓ QR을 읽었어요. 정보를 읽어 올게요…';readLink();
+    }catch(err){m.innerHTML='<span class="err">사진을 열지 못했어요. 다른 사진으로 해 주세요.</span>';}};}
+function linkShort(u){try{const x=new URL(u);let t=x.hostname.replace(/^www\./,'')+x.pathname.replace(/\/$/,'');return t.length>42?t.slice(0,40)+'…':t;}catch(e){return '';}}
 function fillExample(){fillBlanks(S.indCaps&&S.indCaps.length?S.indCaps:SAMPLE,'예시');}
 
 // 장면: 앞 화면에서 넣은 순서대로 사진·영상을 이어 붙이고, 자막 줄을 장면 순서대로 붙임
@@ -914,7 +975,11 @@ function posterData(){const caps=lines();const name=$('sName').value.trim();cons
   return {title,points:pts,photos:ph.length?ph:images().photos,name,addr:$('sAddr').value.trim(),phone:$('sPhone').value.trim(),
     line:pts[0]===line?'':line,kind:S.indKo||'',mood:S.mood,purpose:S.purpose,_real:ph.length,
     letter:(S.purpose==='event'||S.purpose==='memorial')&&$('lPoster').checked?$('letter').value.replace(/\[[^\]]*\]/g,'').trim():''};}
-async function drawPoster(ps,preview){if(ps.font==='serif')await KDIPoster.loadSerif();return KDIPoster.draw({...PDATA,...ps,preview});}
+async function drawPoster(ps,preview){if(ps.font==='serif')await KDIPoster.loadSerif();
+  let qr=null,linkText='';const L0=S.link||{};
+  if(L0.url&&L0.mode==='qr'){try{await loadScriptOnce('/vendor/qrcode.js');qr=KDIPoster.qrCanvas(L0.url);}catch(e){}}
+  if(L0.url&&L0.mode==='text')linkText=linkShort(L0.url);
+  return KDIPoster.draw({...PDATA,...ps,preview,qr,linkText});}
 async function pickPoster(ps,save){S.ps=ps;
   document.querySelectorAll('#pTpl .pill').forEach(x=>x.classList.toggle('on',x.dataset.v===ps.tpl));
   document.querySelectorAll('#pFont .pill').forEach(x=>x.classList.toggle('on',x.dataset.v===ps.font));
@@ -1041,7 +1106,7 @@ async function fromStore(){
   const lg=await idbGet('logo');if(lg){S.logo=await loadImg(lg);$('logoBtn').textContent='로고 바꾸기 (가져옴 ✓)';}
 }
 
-(async()=>{await fromStore();applyPurpose();try{initLetter();}catch(e){console.warn('letter',e);}try{initAcc();}catch(e){console.warn('acc',e);}try{VP&&VP.redraw();}catch(e){}try{await fromInbox();}catch(e){console.warn(e);}try{const tc=sessionStorage.getItem('kdi-teacher');if(tc)checkTeach(tc,true);}catch(e){}initScript();loadQuota();try{await document.fonts.load('900 60px "Noto Sans KR"');await document.fonts.load('500 40px "Noto Sans KR"');}catch(e){}rebuild();try{accRefresh();}catch(e){}
+(async()=>{await fromStore();applyPurpose();try{initLink();}catch(e){console.warn('link',e);}try{initLetter();}catch(e){console.warn('letter',e);}try{initAcc();}catch(e){console.warn('acc',e);}try{VP&&VP.redraw();}catch(e){}try{await fromInbox();}catch(e){console.warn(e);}try{const tc=sessionStorage.getItem('kdi-teacher');if(tc)checkTeach(tc,true);}catch(e){}initScript();loadQuota();try{await document.fonts.load('900 60px "Noto Sans KR"');await document.fonts.load('500 40px "Noto Sans KR"');}catch(e){}rebuild();try{accRefresh();}catch(e){}
   if(!window.VideoEncoder)$('status').innerHTML='<span class="err">이 브라우저는 빠른 영상 만들기(WebCodecs)를 지원하지 않아요. 크롬 최신 버전을 권장합니다. (실시간 녹화로 대신 만들 수 있어요)</span>';})();
 })();
 </script>
