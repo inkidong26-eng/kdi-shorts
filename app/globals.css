@@ -159,3 +159,7 @@ details.legacy>div{display:flex;flex-direction:column;gap:14px}
 .ok{color:var(--ok);font-weight:700;margin:0;font-size:14px}
 .page .card{flex:none}
 .atable{min-width:640px}
+.testBox{padding:14px;border-radius:12px;border:2px dashed #C9D5EC;background:#F7F9FD}
+.testTitle{font-size:17px;color:var(--navy2)}.testTitle small{font-weight:400;color:var(--sub);font-size:13px}
+.bigIn{height:52px;border:1px solid var(--line2);border-radius:10px;padding:0 14px;font:inherit;font-size:17px;font-weight:400}
+.bigIn:focus{border-color:var(--ind);outline:none;box-shadow:0 0 0 3px rgba(34,53,126,.14)}

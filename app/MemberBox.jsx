@@ -12,7 +12,7 @@ export default function MemberBox({ me, onRefresh }) {
   const [busy, setBusy] = useState('');
   const [err, setErr] = useState('');
   const [inKakao, setInKakao] = useState(false);
-  const [test, setTest] = useState({ email: '', pw: '', open: false });
+  const [test, setTest] = useState({ email: '', pw: '' });
 
   useEffect(() => {
     setInKakao(/KAKAOTALK/i.test(navigator.userAgent));
@@ -36,7 +36,7 @@ export default function MemberBox({ me, onRefresh }) {
     let r = await authClient.signIn.email({ email: test.email, password: test.pw });
     if (r.error) r = await authClient.signUp.email({ email: test.email, password: test.pw, name });
     setBusy('');
-    if (r.error) { setErr('시험 로그인 실패: ' + (r.error.message || '')); return; }
+    if (r.error) { setErr(/exist/i.test(r.error.code || r.error.message || '') ? '이미 가입된 이메일이에요. 처음 정한 비밀번호를 넣어 주세요.' : '시험 로그인을 하지 못했어요. 이메일과 비밀번호(8자 이상)를 확인해 주세요.'); return; }
     onRefresh();
   }
 
@@ -86,16 +86,15 @@ export default function MemberBox({ me, onRefresh }) {
       {p.kakao && <button type="button" className="sbtn kakao" onClick={() => social('kakao')} disabled={!!busy}><span className="kmark">K</span>{busy === 'kakao' ? '카카오로 이동 중…' : '카카오로 시작하기'}</button>}
       {p.google && googleBtn}
       {inKakao && p.google && <span className="hint">카카오톡 안에서는 구글 로그인이 막혀 있어요. 위 버튼을 누르면 크롬·사파리로 열려요.</span>}
-      {!p.kakao && !p.google && !p.test && <p className="hint">회원 로그인을 준비하고 있어요.</p>}
+      {!p.kakao && !p.google && <p className="notice">구글·카카오 로그인은 준비 중이에요.{p.test ? ' 지금은 아래 시험 로그인으로 확인해 주세요.' : ''}</p>}
       {p.test && (
-        <details open={test.open} onToggle={(e) => setTest({ ...test, open: e.target.open })}>
-          <summary className="hint" style={{ cursor: 'pointer' }}>시험 로그인 (시험용 주소에서만 보여요)</summary>
-          <form onSubmit={testLogin} className="mbox" style={{ marginTop: 8 }}>
-            <input type="email" placeholder="시험 이메일" value={test.email} onChange={(e) => setTest({ ...test, email: e.target.value })} style={{ height: 44, border: '1px solid var(--line2)', borderRadius: 10, padding: '0 12px', font: 'inherit' }} />
-            <input type="password" placeholder="비밀번호 8자 이상" value={test.pw} onChange={(e) => setTest({ ...test, pw: e.target.value })} style={{ height: 44, border: '1px solid var(--line2)', borderRadius: 10, padding: '0 12px', font: 'inherit' }} />
-            <button className="btn" type="submit" disabled={!!busy}>시험 로그인</button>
-          </form>
-        </details>
+        <form onSubmit={testLogin} className="mbox testBox">
+          <b className="testTitle">🧪 시험 로그인 <small>(시험용 주소에만 보여요)</small></b>
+          <label>이메일<input className="bigIn" type="email" inputMode="email" autoComplete="username" placeholder="예: inkidong26@gmail.com" value={test.email} onChange={(e) => setTest({ ...test, email: e.target.value.trim() })} /></label>
+          <label>비밀번호 (8자 이상)<input className="bigIn" type="password" autoComplete="current-password" placeholder="처음이면 새로 정해요" value={test.pw} onChange={(e) => setTest({ ...test, pw: e.target.value })} /></label>
+          <button className="btn main" type="submit" disabled={!!busy || !test.email || test.pw.length < 8}>{busy === 'test' ? '확인 중…' : '시험 로그인 →'}</button>
+          <span className="hint">처음 넣는 이메일이면 자동으로 가입돼요. 다음에는 같은 비밀번호를 넣어 주세요.</span>
+        </form>
       )}
       {err && <p className="err" role="alert">{err}</p>}
       <span className="hint">처음이면 자동으로 가입돼요. 가입하면 <a href="/terms" className="linkBtn">이용약관</a>·<a href="/privacy" className="linkBtn">개인정보처리방침</a>에 따라 이름·이메일만 보관해요.</span>
