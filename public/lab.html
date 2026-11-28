@@ -303,6 +303,7 @@ textarea{border-color:var(--line2)}
       <button class="btn main" id="make">영상 만들기 →</button>
       <div class="prog"><i id="bar"></i></div>
       <p class="hint" id="status">준비됐어요. 만드는 동안 이 창을 그대로 두세요.</p>
+      <div id="quotaBox" style="display:none;flex-direction:column;gap:8px;padding:10px 12px;border-radius:10px;background:var(--navy3);font-size:14px"></div>
       <div id="out" style="display:none;flex-direction:column;gap:10px">
         <p class="done" id="doneMsg"></p>
         <div class="phone p916" id="phone"><video id="player" controls playsinline aria-label="완성 영상"></video></div>
@@ -474,9 +475,33 @@ function jumpToLine(){if(S.playing||S.busy||!DR)return;const ta=$('script');
   const before=ta.value.slice(0,ta.selectionStart).split('\n');let idx=-1,k=0;
   ta.value.split('\n').forEach((ln,i)=>{if(i<before.length&&ln.trim())idx=k;if(ln.trim())k++;});
   const seg=DR.timeline.list[Math.max(0,idx)];if(seg&&!seg.end_card)paint(Math.min(seg.start+0.8,seg.end-0.1));}
+// 회원 월 이용 횟수: '영상 만들기'를 누를 때 1회 차감 (같은 작업은 30분 안에 다시 만들어도 그대로). 수업 코드 입장은 확인 없이 통과
+const isMember=()=>{try{return !!(JSON.parse(localStorage.getItem('kdi-shorts.v1')||'null')||{}).member;}catch(e){return false;}};
+function quotaText(j){return j&&j.limit!=null?`이번 달 남은 횟수 <b>${j.remaining} / ${j.limit}회</b>`:'';}
+function showQuota(j,extra){const b=$('quotaBox');if(!isMember()||!j||j.limit==null){b.style.display='none';return;}b.style.display='flex';b.innerHTML=`<span>${quotaText(j)}${extra||''}</span>`;}
+function showNeedMore(j){const b=$('quotaBox');b.style.display='flex';
+  b.innerHTML=`<b style="color:var(--err)">이번 달 무료 ${j.limit}회를 모두 쓰셨어요.</b><span>더 필요하시면 관리자에게 추가를 요청해 주세요. 승인되면 바로 다시 만들 수 있어요.</span>`
+    +(j.pending?'<span class="ok">✓ 요청이 접수되어 있어요. 승인을 기다려 주세요.</span>':'<button class="btn" id="askMore" style="background:var(--ind);color:#fff;border:0;min-height:48px;font-weight:900">🙋 관리자에게 추가 요청하기</button>')
+    +'<span class="hint" id="askMsg"></span>';
+  const a=$('askMore');if(a)a.onclick=async()=>{a.disabled=true;try{const r=await fetch('/api/usage/request',{method:'POST'});const k=await r.json().catch(()=>({}));$('askMsg').textContent=k.message||k.error||'';if(!k.ok)a.disabled=false;}catch(e){$('askMsg').textContent='인터넷 연결을 확인해 주세요.';a.disabled=false;}};
+  $('status').textContent='이번 달 무료 횟수를 다 썼어요.';}
+async function checkQuota(){
+  if(!isMember())return true;
+  let job=null;try{job=sessionStorage.getItem('kdi-job');}catch(e){}
+  try{const r=await fetch('/api/usage/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId:job})});
+    const j=await r.json().catch(()=>({}));
+    if(j.ok&&j.member===false){$('status').innerHTML='<span class="err">로그인이 풀렸어요. <a href="/">처음 화면</a>에서 다시 로그인해 주세요.</span>';return false;}
+    if(j.ok){if(j.jobId){try{sessionStorage.setItem('kdi-job',j.jobId);}catch(e){}}showQuota(j,j.charged===false?' · 30분 안에 다시 만들기라 차감하지 않았어요':j.charged?' · 이번에 1회 썼어요':'');return true;}
+    if(j.needMore){showNeedMore(j);return false;}
+    if(r.status===401||j.need==='join'){$('status').innerHTML='<span class="err">로그인이 풀렸어요. <a href="/">처음 화면</a>에서 다시 로그인해 주세요.</span>';return false;}
+    $('status').innerHTML='<span class="err">'+(j.error||'잠시 뒤 다시 눌러 주세요.')+'</span>';return false;
+  }catch(e){return true;} // 인터넷이 잠깐 끊겨도 수업이 멈추지 않게 통과
+}
+async function loadQuota(){if(!isMember())return;try{const r=await fetch('/api/me',{cache:'no-store'});const j=await r.json();if(j&&j.quota)showQuota(j.quota);}catch(e){}}
 let lastResult=null;
 async function make(){
   stop();if(missingVoices().length){$('status').textContent='나레이션 목소리를 만드는 중이에요…';if(!(await ensureVoices())){$('status').innerHTML='<span class="err">'+$('narrInfo').textContent+' 나레이션을 끄고 만들 수도 있어요.</span>';return;}rebuild();}
+  if(!(await checkQuota()))return;
   S.busy=true;document.body.classList.add('busy');$('make').disabled=true;$('out').style.display='none';$('bar').style.width='0%';
   $('status').textContent='소리를 섞고 영상을 만드는 중이에요… 이 창을 그대로 두세요';
   try{
@@ -757,7 +782,7 @@ async function fromStore(){
   const lg=await idbGet('logo');if(lg){S.logo=await loadImg(lg);$('logoBtn').textContent='로고 바꾸기 (가져옴 ✓)';}
 }
 
-(async()=>{await fromStore();try{VP&&VP.redraw();}catch(e){}try{await fromInbox();}catch(e){console.warn(e);}try{const tc=sessionStorage.getItem('kdi-teacher');if(tc)checkTeach(tc,true);}catch(e){}initScript();try{await document.fonts.load('900 60px "Noto Sans KR"');await document.fonts.load('500 40px "Noto Sans KR"');}catch(e){}rebuild();
+(async()=>{await fromStore();try{VP&&VP.redraw();}catch(e){}try{await fromInbox();}catch(e){console.warn(e);}try{const tc=sessionStorage.getItem('kdi-teacher');if(tc)checkTeach(tc,true);}catch(e){}initScript();loadQuota();try{await document.fonts.load('900 60px "Noto Sans KR"');await document.fonts.load('500 40px "Noto Sans KR"');}catch(e){}rebuild();
   if(!window.VideoEncoder)$('status').innerHTML='<span class="err">이 브라우저는 빠른 영상 만들기(WebCodecs)를 지원하지 않아요. 크롬 최신 버전을 권장합니다. (실시간 녹화로 대신 만들 수 있어요)</span>';})();
 })();
 </script>
