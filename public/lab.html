@@ -345,6 +345,24 @@ textarea{border-color:var(--line2)}
 <script src="/engine/music.js"></script>
 <script src="/engine/voices.js"></script>
 <script>
+/* 소리 안내표(AAC 설정) 바로잡기: 폰에서 만든 영상이 사진첩·카톡에서 소리 없이 나오던 문제.
+   엔진은 그대로 두고, 브라우저의 AudioEncoder가 내보내는 AAC 안내표를 항상 맞는 값으로 채운다. */
+(function(){var AE=window.AudioEncoder;if(!AE)return;
+var RATES=[96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,11025,8000,7350];
+function asc(sr,ch){var i=RATES.indexOf(sr);if(i<0||!ch)return null;return new Uint8Array([(2<<3)|(i>>1),((i&1)<<7)|(ch<<3)]);}
+function isAac(c){return c&&/^mp4a\.40\.2/.test(c.codec||'');}
+class KDIAudioEncoder extends AE{
+  constructor(init){var box={cfg:null};var out=init.output;
+    super({error:init.error,output:function(chunk,meta){var c=box.cfg;
+      if(isAac(c)){var d=asc(c.sampleRate,c.numberOfChannels);
+        if(d){meta=Object.assign({},meta||{});meta.decoderConfig=Object.assign({},meta.decoderConfig||{},{codec:c.codec,sampleRate:c.sampleRate,numberOfChannels:c.numberOfChannels,description:d});}}
+      out(chunk,meta);}});
+    this._kdiBox=box;}
+  configure(c){if(isAac(c))c=Object.assign({},c,{aac:{format:'aac'}});this._kdiBox.cfg=c;return super.configure(c);}
+}
+window.AudioEncoder=KDIAudioEncoder;})();
+</script>
+<script>
 (function(){
 const $=(id)=>document.getElementById(id);
 const E=window.KDIEngine;
@@ -505,7 +523,11 @@ async function make(){
   S.busy=true;document.body.classList.add('busy');$('make').disabled=true;$('out').style.display='none';$('bar').style.width='0%';
   $('status').textContent='소리를 섞고 영상을 만드는 중이에요… 이 창을 그대로 두세요';
   try{
-    const r=await E.render(project(),images(),await audioFiles(),(p)=>{$('bar').style.width=(p*100).toFixed(1)+'%';});
+    // 소리를 넣는 기능(AudioEncoder)이 없는 폰(옛 아이폰 등)은 "틀면서 녹화" 방식으로 만들어 소리가 꼭 들어가게 함
+    const noAudioEnc=!window.AudioEncoder,VE=window.VideoEncoder;
+    if(noAudioEnc){$('status').textContent='소리를 넣으려고 영상을 틀면서 녹화하고 있어요… 영상 길이만큼 걸려요. 이 창을 그대로 두세요';try{window.VideoEncoder=undefined;}catch(e){}}
+    let r;try{r=await E.render(project(),images(),await audioFiles(),(p)=>{$('bar').style.width=(p*100).toFixed(1)+'%';});}
+    finally{if(noAudioEnc){try{window.VideoEncoder=VE;}catch(e){}}}
     $('bar').style.width='100%';
     const name=`KDI_SHORTS_${S.aspect==='9:16'?'세로':'가로'}_${Math.round(r.seconds)}초.${r.ext}`;
     S.out={blob:r.blob,name};$('saveMsg').textContent='';updateSave();touchSession();
