@@ -132,7 +132,12 @@
     ctx.textAlign = 'center';
     // 아래 묶음(구분선·날짜장소·이름·연락처) 높이 먼저 계산
     ctx.font = `900 ${52 * k}px ${font}`; const al = o.addr ? wrap(ctx, o.addr, W - 200, 2) : []; const alh = 66 * k;
-    const msg = o.line || o.points[0] || ''; ctx.font = `500 ${40 * k}px ${font}`; const ml = msg ? wrap(ctx, msg, W - 240, 2) : []; const mlh = 54 * k;
+    // 초대의 글이 있으면 그 글을(문단 유지, 최대 7줄), 없으면 한마디를
+    const msg = o.letter || o.line || o.points[0] || ''; const long = !!o.letter;
+    const mfs = (long ? 34 : 40) * k; ctx.font = `500 ${mfs}px ${font}`;
+    let ml = []; if (msg) { for (const para of msg.split(/\n+/)) ml.push(...wrap(ctx, para, W - 240, 7)); }
+    const maxL = long ? (sq ? 5 : 7) : 2; if (ml.length > maxL) { ml = ml.slice(0, maxL); ml[maxL - 1] = ml[maxL - 1].replace(/.$/, '…'); }
+    const mlh = mfs * 1.4;
     const bottomH = 40 * k + al.length * alh + 70 * k + (o.phone ? 56 * k : 0) + 90 * k;
     let y = sq ? 105 : 140;
     if (o.kind) { ctx.fillStyle = c.acc; ctx.font = `700 ${36 * k}px ${font}`; ctx.fillText(o.kind.split('').join(' '), cx, y); y += 50 * k; }
@@ -146,7 +151,7 @@
       photo(ctx, o.photos[0], cx - pw / 2, y, pw, ph, sq ? 24 : 40, o.gray, o.preview, font); y += ph + 30 * k;
     }
     ctx.textAlign = 'center';
-    if (ml.length) { ctx.fillStyle = '#555'; ctx.font = `500 ${40 * k}px ${font}`; ml.forEach((l, i) => ctx.fillText(l, cx, y + 30 * k + i * mlh)); }
+    if (ml.length) { ctx.fillStyle = '#555'; ctx.font = `500 ${mfs}px ${font}`; ml.forEach((l, i) => ctx.fillText(l, cx, y + 30 * k + i * mlh)); }
     // 아래 묶음은 바닥 기준
     let by = H - bottomH;
     ctx.strokeStyle = c.acc; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - 120, by); ctx.lineTo(cx + 120, by); ctx.stroke(); by += 40 * k + alh * 0.8;
