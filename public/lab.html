@@ -150,7 +150,7 @@ textarea{border-color:var(--line2)}
 <body>
 <div id="kakaoBar" style="display:none;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:10px 16px;background:#FEE500;color:#191600;font-weight:700;font-size:15px"><span>카카오톡 안에서는 영상 저장이 잘 안 돼요.</span><a id="kakaoGo" class="btn" style="min-height:40px;background:#191600;color:#FEE500;border:0"></a></div>
 <header><a href="/store" class="brand" aria-label="KDI SHORTS"><span class="brandPlay"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span><img src="/kdi-logo.svg" alt="KDI" width="64" height="28"><b>SHORTS</b></a><span class="tag">홍보 쇼츠 영상 바로 만들기</span>
-<nav class="steps" aria-label="진행 단계"><span class="step past">✓ 입장</span><span class="arrow">→</span><span class="step past">✓ 소스 넣기</span><span class="arrow">→</span><span class="step on" aria-current="step">3 만들기</span><span class="arrow">→</span><span class="step">4 완성</span></nav></header>
+<nav class="steps" aria-label="진행 단계"><span class="step past">✓ 로그인</span><span class="arrow">→</span><span class="step past">✓ 소스 넣기</span><span class="arrow">→</span><span class="step on" aria-current="step">3 만들기</span><span class="arrow">→</span><span class="step">4 완성</span></nav></header>
 <main>
   <div class="summary" id="summary" role="status"></div>
   <div class="col" id="editor" style="flex:1 1 380px;min-width:320px">
@@ -759,7 +759,7 @@ function thumbs(){$('thumbs').innerHTML=S.media.map((m,i)=>(m.kind==='photo'?`<d
 // ===== AI 사진 → 영상 (강사 전용, /api/i2v) =====
 // 한 번에 1개만 · 재료를 지우거나 순서를 바꿔도 '그 사진'을 찾아 바꿈 · 영상 만드는 중이면 끝난 뒤 바꿈
 const AI={job:null,sec:0,motion:'push',target:null};
-function aiSave(){return idbPut('media',S.media.filter(x=>x.blob).map(x=>({kind:x.kind,blob:x.blob,dur:x.kind==='video'?x.dur:undefined})));}
+function aiSave(){return mediaPut(S.media.filter(x=>x.blob).map(x=>({kind:x.kind,blob:x.blob,dur:x.kind==='video'?x.dur:undefined})));}
 function openAI(i){const m=S.media[i];if(!m||m.kind!=='photo'||AI.job)return;AI.target=m;$('aiWhich').textContent=i+1;$('aiMsg').textContent='';$('aiGo').disabled=false;$('aiPanel').hidden=false;$('aiPanel').scrollIntoView({behavior:'smooth',block:'nearest'});}
 document.querySelectorAll('#aiMotions .pill').forEach(b=>b.onclick=()=>{document.querySelectorAll('#aiMotions .pill').forEach(x=>x.classList.remove('on'));b.classList.add('on');AI.motion=b.dataset.m;});
 $('aiClose').onclick=()=>{$('aiPanel').hidden=true;};
@@ -802,7 +802,7 @@ async function removeMedia(i){if(S.busy)return;const m=S.media[i];if(!m)return;
   const nv=S.media.filter(x=>x.kind==='video').length;
   $('fromStore').textContent=S.media.length?`${m.kind==='photo'?'사진':'영상'} 1개를 뺐어요 · 남은 재료: 사진 ${S.media.length-nv}장 · 영상 ${nv}개`:'재료를 모두 뺐어요. 샘플 그림으로 미리보기를 보여 드려요.';
   rebuild({at:0});
-  await idbPut('media',S.media.filter(x=>x.blob).map(x=>({kind:x.kind,blob:x.blob,dur:x.kind==='video'?x.dur:undefined})));}
+  await mediaPut(S.media.filter(x=>x.blob).map(x=>({kind:x.kind,blob:x.blob,dur:x.kind==='video'?x.dur:undefined})));}
 $('photos').onchange=async(e)=>{stop();const fs=[...e.target.files].slice(0,20);const out=[];
   for(const f of fs){try{const b=await shrinkImg(f);out.push({kind:'photo',el:await loadImg(b),blob:b});}catch(e){}}
   S.media=out;thumbs();await aiSave();$('fromStore').textContent='';rebuild();};
@@ -890,7 +890,7 @@ const ACC=[];
 function accSum(card){const id=card.dataset.acc;const ph=S.media.filter(m=>m.kind==='photo').length,vd=S.media.length-ph;
   const ev=S.purpose==='event'||S.purpose==='memorial';const MK={calm:'차분하게',lively:'경쾌하게',luxe:'고급스럽게',cute:'귀엽게',trendy:'트렌디하게',warm:'따뜻하게'};
   try{switch(id){
-    case 'media':return S.media.length?{t:`사진 ${ph}장${vd?' · 영상 '+vd+'개':''}`,ok:1}:{t:'아직 없어요 (샘플로 만들어요)',w:1};
+    case 'media':return S.mediaLost&&!S.media.length?{t:'사진이 넘어오지 않았어요 — 눌러서 확인',w:1}:S.media.length?{t:`사진 ${ph}장${vd?' · 영상 '+vd+'개':''}`,ok:1}:{t:'아직 없어요 (샘플로 만들어요)',w:1};
     case 'store':{const n=$('sName').value.trim();if(!n)return {t:(ev?'이름':'가게 이름')+'이 비어 있어요',w:1};const f=factsCheck().filter(x=>/전화|날짜|이름/.test(x));
       return f.length?{t:f[0].replace(/\.$/,''),w:1}:{t:n+($('sPhone').value.trim()?' · '+$('sPhone').value.trim():''),ok:1};}
     case 'len':return {t:`${S.aspect==='9:16'?'세로':'가로'} · ${fmt(DR?DR.total:PL(S.len).total)}`};
@@ -915,7 +915,7 @@ function initAcc(){const names=['media','store','len','text','fx','sound'];
   document.addEventListener('input',accLater,true);document.addEventListener('change',accLater,true);document.addEventListener('click',accLater,true);
   accRefresh();
   // 처음엔 덜 채운 칸을 열어 줌
-  const first=ACC.find(c=>c.dataset.acc==='media'&&!S.media.length)||ACC.find(c=>c.dataset.acc==='store'&&!$('sName').value.trim());if(first)accOpen(first,true,true);}
+  const first=ACC.find(c=>c.dataset.acc==='media'&&(!S.media.length||S.mediaLost))||ACC.find(c=>c.dataset.acc==='store'&&!$('sName').value.trim());if(first)accOpen(first,true,true);}
 // 아래 고정 [영상 만들기]: 만들기 칸으로 가서 누름
 $('makeDockBtn').onclick=()=>{const mk=$('make');try{mk.closest('section').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}if(!S.busy)mk.click();};
 // 가게 이름이 비었으면 한 번 물어봄 (그냥 만들기도 가능)
@@ -1027,14 +1027,23 @@ function touchSession(){try{const k='kdi-shorts.v1';const st=JSON.parse(localSto
 if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 
 // 2단계(가게·사진)에서 넣은 사진·가게 정보 가져오기
+// 일부 브라우저(사파리 개인정보 보호 모드 등)는 Blob 저장이 안 돼 원본 데이터(buf)로 저장됨 → 다시 Blob으로
+function fromStored(v){if(!Array.isArray(v))return v==null?null:v;return v.map(m=>m&&m.buf&&!m.blob?{kind:m.kind,dur:m.dur,blob:new Blob([m.buf],{type:m.type})}:m).filter(m=>m!=null);}
+// 재료 저장: 보통(Blob) → 실패하면 원본 데이터로 다시 저장. 저장한 개수를 기억해서 화면끼리 확인
+async function mediaPut(list){let ok=await idbPut('media',list);
+  if(!ok){try{const b=await Promise.all(list.map(async m=>({kind:m.kind,dur:m.dur,type:m.blob.type||(m.kind==='photo'?'image/jpeg':'video/mp4'),buf:await m.blob.arrayBuffer()})));ok=await idbPut('media',b);}catch(e){ok=false;}}
+  try{localStorage.setItem('kdi-media-count',String(list.length));}catch(e){}
+  if(ok)S.mediaLost=0;else report('lab-save-fail',list.length,0,'fail');return ok;}
+// 사진 넘김 결과만 기록 (사진·이름·글은 보내지 않음)
+function report(ev,want,got,way){try{const b=JSON.stringify({ev,want:want|0,got:got|0,way:way||''});if(navigator.sendBeacon)navigator.sendBeacon('/api/diag',new Blob([b],{type:'application/json'}));else fetch('/api/diag',{method:'POST',headers:{'Content-Type':'application/json'},body:b,keepalive:true}).catch(()=>{});}catch(e){}}
 function idbGet(key){return new Promise(res=>{try{const r=indexedDB.open('kdi-shorts-photos',1);
   r.onupgradeneeded=()=>r.result.createObjectStore('photos');
-  r.onsuccess=()=>{const db=r.result;try{const q=db.transaction('photos').objectStore('photos').get(key);q.onsuccess=()=>{res(q.result||null);db.close();};q.onerror=()=>{res(null);db.close();};}catch(e){res(null);db.close();}};
+  r.onsuccess=()=>{const db=r.result;try{const q=db.transaction('photos').objectStore('photos').get(key);q.onsuccess=()=>{res(fromStored(q.result));db.close();};q.onerror=()=>{res(null);db.close();};}catch(e){res(null);db.close();}};
   r.onerror=()=>res(null);}catch(e){res(null);}});}
 // 영상 소스: 그림용 <video>(소리 끔)와 원래 소리(따로 해독)를 준비
 function idbPut(key,val){return new Promise(res=>{try{const r=indexedDB.open('kdi-shorts-photos',1);
   r.onupgradeneeded=()=>r.result.createObjectStore('photos');
-  r.onsuccess=()=>{const db=r.result;try{const t=db.transaction('photos','readwrite');t.objectStore('photos').put(val,key);t.oncomplete=()=>{db.close();res(true);};t.onerror=()=>{db.close();res(false);};}catch(e){db.close();res(false);}};
+  r.onsuccess=()=>{const db=r.result;try{const t=db.transaction('photos','readwrite');t.objectStore('photos').put(val,key);t.oncomplete=()=>{db.close();res(true);};t.onerror=()=>{db.close();res(false);};t.onabort=()=>{db.close();res(false);};}catch(e){db.close();res(false);}};
   r.onerror=()=>res(false);}catch(e){res(false);}});}
 async function loadVideo(blob){
   const url=URL.createObjectURL(blob);const el=document.createElement('video');
@@ -1103,8 +1112,15 @@ async function fromStore(){
     }catch(e){bad++;}
   }
   S.media=out;
+  let want=0;try{want=+(localStorage.getItem('kdi-media-count')||0)||0;}catch(e){}
+  if(want>0){report(out.length+bad>=want?'lab-load-ok':'lab-load-missing',want,out.length,'');}
+  S.mediaLost=want>out.length+bad?want-out.length-bad:0;
+  if(S.mediaLost){$('fromStore').innerHTML=`<span class="err">앞 화면에서 넣은 사진·영상 ${want}개 중 ${out.length}개만 넘어왔어요.</span> `
+    +`<button type="button" class="btn" id="mediaRetry" style="min-height:44px">🔄 사진 다시 불러오기</button> <a class="btn" href="/store" style="min-height:44px">← 소스 넣기로 돌아가기</a>`
+    +`<br><small>계속 안 되면 사파리 일반 창(개인정보 보호 모드 아님)이나 크롬으로 열어 주세요.</small>`;
+    $('mediaRetry').onclick=()=>location.reload();}
   if(out.length){thumbs();const nv=out.filter(m=>m.kind==='video').length;
-    $('fromStore').textContent=`✓ 앞 화면에서 넣은 재료를 가져왔어요: 사진 ${out.length-nv}장 · 영상 ${nv}개`+(bad?` (열지 못한 것 ${bad}개는 뺐어요)`:'');}
+    if(!S.mediaLost)$('fromStore').textContent=`✓ 앞 화면에서 넣은 재료를 가져왔어요: 사진 ${out.length-nv}장 · 영상 ${nv}개`+(bad?` (열지 못한 것 ${bad}개는 뺐어요)`:'');}
   const lg=await idbGet('logo');if(lg){S.logo=await loadImg(lg);$('logoBtn').textContent='로고 바꾸기 (가져옴 ✓)';}
 }
 
