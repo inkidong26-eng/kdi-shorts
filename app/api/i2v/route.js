@@ -15,6 +15,15 @@ const MAX_IMAGE_B64 = 3_500_000; // 약 2.6MB JPEG
 const TOTAL_MS = Number(process.env.I2V_TOTAL_MS) || 270_000;
 
 const KEEP = ' Keep the product exactly as it is: same shape, same label text, same colors. Do not add any new text, logos or people. Smooth, steady, high quality commercial footage.';
+const SCENE_KEEP = ' Keep everything in the photo as it is: same place, same objects, same colors. Do not add any text, logos, new people or faces. Smooth, steady, warm and natural footage.';
+const SCENE_KEEP_CALM = ' Keep everything in the photo as it is. Do not add any text, logos, new people or faces. Very calm, slow and respectful, soft light, no bright or festive effects.';
+const SCENE_MOTIONS = {
+  push: 'Slow gentle camera push-in toward the center of the scene, soft natural light.',
+  shine: 'Soft warm light slowly drifts across the scene, the camera stays still.',
+  orbit: 'The camera slowly moves a little to the side, gentle parallax.',
+  float: 'The camera slowly rises a little, the scene stays calm and still.',
+  alive: 'Bring the scene subtly to life: soft light changes, flowers or curtains moving gently, the camera drifts slowly.',
+};
 const MOTIONS = {
   push: 'Slow cinematic camera push-in toward the main product, soft studio light, shallow depth of field.',
   shine: 'A soft beam of light slowly sweeps across the product, with a few gentle sparkles, the camera stays still.',
@@ -78,7 +87,9 @@ export async function POST(req) {
   if (!key) return fail(503, 'AI 영상 키가 아직 준비되지 않았어요. (강사님 Vercel 설정)');
   const image = String(body.image || '');
   if (!image || image.length > MAX_IMAGE_B64 || !/^[A-Za-z0-9+/=]+$/.test(image.slice(0, 200))) return fail(400, '사진을 읽지 못했어요. 다른 사진으로 해 보세요.');
-  const prompt = (MOTIONS[body.motion] || MOTIONS.push) + KEEP;
+  // 행사·조문 사진(장소·꽃·상차림)은 '제품' 말 없이 장면 전체를 살리기
+  const scene = body.purpose === 'event' || body.purpose === 'memorial';
+  const prompt = scene ? (SCENE_MOTIONS[body.motion] || SCENE_MOTIONS.push) + (body.purpose === 'memorial' ? SCENE_KEEP_CALM : SCENE_KEEP) : (MOTIONS[body.motion] || MOTIONS.push) + KEEP;
   const aspect = body.aspect === '16:9' ? '16:9' : '9:16';
 
   const req1 = {

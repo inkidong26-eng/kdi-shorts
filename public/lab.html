@@ -771,7 +771,7 @@ $('aiGo').onclick=async()=>{const item=AI.target;if(!item||AI.job||!S.teacher)re
   const tick=setInterval(()=>{AI.sec++;document.querySelectorAll('#thumbs .aiSec').forEach(x=>x.textContent=AI.sec);},1000);
   const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),295000);let err=null,blob=null;
   try{const r=await fetch('/api/i2v',{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,
-      body:JSON.stringify({code:S.teacher,image:photoB64(item),motion:AI.motion,aspect:S.aspect})});
+      body:JSON.stringify({code:S.teacher,image:photoB64(item),motion:AI.motion,aspect:S.aspect,purpose:S.purpose||"shop"})});
     if(r.ok&&(r.headers.get('content-type')||'').includes('video')){blob=await r.blob();if(blob.size<1000)err='만든 영상이 비어 있어요. 다시 눌러 주세요.';}
     else{const j=await r.json().catch(()=>({}));err=j.error||'AI 영상을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.';if(r.status===401){S.teacher=null;try{sessionStorage.removeItem('kdi-teacher');}catch(e){}showTeach();}}
   }catch(e){err=e&&e.name==='AbortError'?'너무 오래 걸려서 멈췄어요. 잠시 뒤 다시 눌러 주세요.':'인터넷 연결을 확인하고 다시 눌러 주세요.';}
@@ -873,7 +873,7 @@ const IND_KO={food:'음식',cosmetics:'화장품·공방',farm:'농산물'};
 let sunoEdited=false;
 function showSuno(){const ind=S.industry in SUNO_IND?S.industry:'cosmetics';const sec=Math.round(DR?DR.total:S.len);
   $('sunoInfo').textContent=`분위기: ${MOODNAME[S.mood]||'차분한 피아노'} · 업종: ${S.indKo||IND_KO[ind]} · 길이 약 ${sec}초 · 가사 없는 연주곡 (영어가 수노에서 더 잘 통해요 · 고쳐 써도 돼요)`;
-  if(!sunoEdited)$('sunoText').value=`instrumental, no vocals, ${SUNO_MOOD[S.mood]||SUNO_MOOD.calm}, ${S.sunoInd||SUNO_IND[ind]}, background music for a ${sec}-second short promo video, catchy intro`;}
+  if(!sunoEdited)$('sunoText').value=`instrumental, no vocals, ${SUNO_MOOD[S.mood]||SUNO_MOOD.calm}, ${S.sunoInd||SUNO_IND[ind]}, ${S.purpose==='memorial'?`quiet background music for a ${sec}-second condolence thank-you video, very soft, no drums, no build-up, not cheerful`:S.purpose==='event'?`background music for a ${sec}-second invitation video, warm and celebratory, gentle start, not like an advertisement`:`background music for a ${sec}-second short promo video, catchy intro`}`;}
 $('sunoText').addEventListener('input',()=>{sunoEdited=true;});
 $('sunoGo').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($('sunoText').value);ok=true;}catch(e){}
   try{sessionStorage.setItem('kdi-suno-at',String(Date.now()));}catch(e){}S.sunoAt=Date.now();
