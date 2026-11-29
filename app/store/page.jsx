@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Steps from '../Steps';
 import { load, save, clear } from '../../lib/local';
-import { MAX_PHOTOS, MAX_VIDEOS, MAX_VIDEO_MB, MAX_VIDEO_TOTAL_MB, shrink, probeVideo, saveMedia, loadMedia, saveLogo, loadLogo } from '../../lib/photos';
+import { MAX_PHOTOS, MAX_VIDEOS, MAX_VIDEO_MB, MAX_VIDEO_TOTAL_MB, shrink, probeVideo, saveMedia, loadMedia, saveLogo, loadLogo, reportMedia } from '../../lib/photos';
 import { plan, fmtSec, END_SEC } from '../../lib/plan';
 import GeminiHelper from './GeminiHelper';
 import LengthSlider from './LengthSlider';
@@ -35,6 +35,7 @@ export default function Store() {
     (async () => {
       const list = await loadMedia();
       setMedia(list.map((m) => ({ ...m, url: URL.createObjectURL(m.blob) })));
+      if (list.length) setSaved({ ok: true, saved: list.length, want: list.length });
       const lg = await loadLogo();
       if (lg) setLogo({ blob: lg, url: URL.createObjectURL(lg) });
     })();
@@ -42,7 +43,16 @@ export default function Store() {
 
   const photos = media.filter((m) => m.kind === 'photo');
   const videos = media.filter((m) => m.kind === 'video');
-  const commit = async (next) => { setMedia(next); await saveMedia(next); };
+  // 저장 상태: '' | 'saving' | { ok, saved, want }
+  const [saved, setSaved] = useState('');
+  const commit = async (next) => {
+    setMedia(next); setSaved('saving');
+    let r;
+    try { r = await saveMedia(next); } catch { r = { ok: false, saved: 0, want: next.length, way: 'fail' }; }
+    setSaved(r);
+    if (!r.ok) reportMedia('store-save-fail', r);
+    return r;
+  };
 
   async function addPhotos(files) {
     const room = MAX_PHOTOS - photos.length;
@@ -140,7 +150,9 @@ export default function Store() {
 
   if (!s) return null;
   const texts = s.texts || [];
-  const ready = media.length > 0 || texts.length > 0;
+  const saving = busy || saved === 'saving';
+  const saveBad = saved && saved !== 'saving' && !saved.ok && media.length > 0;
+  const ready = (media.length > 0 || texts.length > 0) && !saving && !saveBad;
   const p = plan(s.length, media.map((m) => ({ kind: m.kind, dur: m.dur })));
   const set = (patch) => { const n = { ...s, ...patch }; setS(n); save(patch); };
   const setStore = (k, v) => set({ store: { ...s.store, [k]: v } });
@@ -278,7 +290,12 @@ export default function Store() {
             {p.short && <p className="warn">영상이 짧아서 고른 길이({fmtSec(s.length)})보다 짧은 {fmtSec(p.total)}로 만들어요. 사진을 넣으면 길이를 채워요.</p>}
             {p.trimmed && <p className="warn">길이에 맞추려고 영상 앞부분만 써요.</p>}
           </div>
-          <a className="btn main" href="/lab.html" style={ready ? undefined : { opacity: 0.45, cursor: 'default' }} onClick={(e) => { if (!ready) { e.preventDefault(); setMsg('사진 1장이나 글 1줄 이상 넣어 주세요.'); } }}>이 재료로 쇼츠 만들기 <Icon name="arrow" size={20} /></a>
+          {(saving || media.length > 0) && (saving
+            ? <p className="hint" role="status" style={{ textAlign: 'center', margin: 0 }}>📷 사진·영상을 이 폰에 저장하는 중이에요. 잠깐만 기다려 주세요…</p>
+            : saveBad
+              ? <p className="err" role="alert">이 브라우저에서는 사진을 다음 화면으로 넘기지 못했어요 ({saved.saved}/{saved.want}). 사파리 일반 창(개인정보 보호 모드 아님)이나 크롬으로 열어서 다시 넣어 주세요.</p>
+              : saved && saved.ok && <p className="ok" role="status" style={{ textAlign: 'center', margin: 0 }}>✓ {[photos.length && `사진 ${photos.length}장`, videos.length && `영상 ${videos.length}개`].filter(Boolean).join(' · ')} 저장됐어요. 다음 화면으로 그대로 넘어가요.</p>)}
+          <a className="btn main" href="/lab.html" aria-disabled={!ready} style={ready ? undefined : { opacity: 0.45, cursor: 'default' }} onClick={(e) => { if (!ready) { e.preventDefault(); setMsg(saving ? '사진을 저장하는 중이에요. "저장됐어요"가 나온 뒤 눌러 주세요.' : saveBad ? '사진이 저장되지 않았어요. 위 안내대로 다른 브라우저로 열어 주세요.' : '사진 1장이나 글 1줄 이상 넣어 주세요.'); } }}>{saving ? '📷 사진 넣는 중… 잠깐만요' : <>이 재료로 쇼츠 만들기 <Icon name="arrow" size={20} /></>}</a>
           <div className="footRow">
             <span><button type="button" className="textLink" onClick={() => router.push('/')}>← 이전</button> · <button type="button" className="textLink warnc" onClick={() => { clear(); router.replace('/'); }}>작업 끝내기 · 내 정보 지우기</button></span>
           </div>
