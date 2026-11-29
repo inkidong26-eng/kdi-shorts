@@ -57,7 +57,8 @@ export default function Join() {
             </label>
           )}
           <label>수업 코드 (선택)
-            <input style={inp} value={f.classCode} onChange={(e) => setF({ ...f, classCode: e.target.value.toUpperCase() })} placeholder="수업에서 받은 코드가 있으면" autoCapitalize="characters" />
+            <input style={inp} value={f.classCode} onChange={(e) => setF({ ...f, classCode: e.target.value.toUpperCase() })} placeholder="예: KD1203 (수업에서 들은 코드)" autoCapitalize="characters" />
+            <span className="hint">수업을 듣는 분만 적어요. 강사님이 수업별로 횟수를 한 번에 늘려 드릴 때 써요.</span>
           </label>
           <label className="chk all"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} />전체 동의</label>
           <label className="chk"><input type="checkbox" checked={f.agreeTerms} onChange={(e) => setF({ ...f, agreeTerms: e.target.checked })} />[필수] <a href="/terms" target="_blank" className="linkBtn">이용약관</a> 동의</label>

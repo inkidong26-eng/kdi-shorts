@@ -2,6 +2,7 @@
 // 요청: { sessionId, code?, kind, purpose, tone, season, length, name, addr, line, wish }
 // 응답: { ok, letters:[3개] }   GEMINI_API_KEY 없으면 503
 import { checkToken, sameCode } from '../../../lib/session-token';
+import { isAdminRequest } from '../../../lib/admin-req';
 import { geminiKey } from '../../../lib/gemini-tts';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -81,7 +82,7 @@ export async function POST(req) {
   const key = geminiKey();
   if (!key) return Response.json({ ok: false, error: M.nokey }, { status: 503 });
   let b; try { b = await req.json(); } catch { return Response.json({ ok: false, error: M.bad }, { status: 400 }); }
-  const teacher = !!process.env.INSTRUCTOR_CODE && sameCode(b.code, process.env.INSTRUCTOR_CODE);
+  const teacher = (!!process.env.INSTRUCTOR_CODE && sameCode(b.code, process.env.INSTRUCTOR_CODE)) || (await isAdminRequest(req));
   const sid = String(b.sessionId || '');
   if (!teacher) {
     const c = checkToken(sid);

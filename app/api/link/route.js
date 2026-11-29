@@ -2,6 +2,7 @@
 // 사진·영상은 가져오지 않음(저작권). 유튜브는 제목만 확인(영상 내려받기 금지 — 유튜브 약관).
 // 요청: { sessionId, code?, url } → { ok, url, kind:'page'|'youtube', title, fields:{name,date,place,address,phone,line}, text }
 import { checkToken, sameCode } from '../../../lib/session-token';
+import { isAdminRequest } from '../../../lib/admin-req';
 import { geminiKey } from '../../../lib/gemini-tts';
 import { safeFetch, checkUrl } from '../../../lib/safe-fetch';
 import { ent, meta, bodyText, naverMobile, isYoutube, regexFields } from '../../../lib/link-parse';
@@ -43,7 +44,7 @@ ${text.slice(0, 5000)}`;
 
 export async function POST(req) {
   let b; try { b = await req.json(); } catch { return Response.json({ ok: false, error: M.bad }, { status: 400 }); }
-  const teacher = !!process.env.INSTRUCTOR_CODE && sameCode(b.code, process.env.INSTRUCTOR_CODE);
+  const teacher = (!!process.env.INSTRUCTOR_CODE && sameCode(b.code, process.env.INSTRUCTOR_CODE)) || (await isAdminRequest(req));
   const sid = String(b.sessionId || '');
   if (!teacher) {
     const c = checkToken(sid);

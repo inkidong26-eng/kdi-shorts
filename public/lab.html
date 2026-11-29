@@ -692,7 +692,9 @@ async function checkQuota(){
     $('status').innerHTML='<span class="err">'+(j.error||'잠시 뒤 다시 눌러 주세요.')+'</span>';return false;
   }catch(e){return true;} // 인터넷이 잠깐 끊겨도 수업이 멈추지 않게 통과
 }
-async function loadQuota(){if(!isMember())return;try{const r=await fetch('/api/me',{cache:'no-store'});const j=await r.json();if(j&&j.quota)showQuota(j.quota);}catch(e){}}
+async function loadQuota(){if(!isMember())return;try{const r=await fetch('/api/me',{cache:'no-store'});const j=await r.json();
+  if(j&&j.admin){const b=$('quotaBox');b.style.display='flex';b.innerHTML='<span>👑 관리자 · 횟수 제한 없음 · 강사 모드</span>';if(!S.teacher)checkTeach('__admin__',true);return;} // 관리자 로그인 = 강사 모드
+  if(j&&j.quota)showQuota(j.quota);}catch(e){}}
 let lastResult=null;
 async function make(){
   stop();if(missingVoices().length){$('status').textContent='나레이션 목소리를 만드는 중이에요…';if(!(await ensureVoices())){$('status').innerHTML='<span class="err">'+$('narrInfo').textContent+' 나레이션을 끄고 만들 수도 있어요.</span>';return;}rebuild();}

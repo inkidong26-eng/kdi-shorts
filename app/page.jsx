@@ -1,7 +1,7 @@
 'use client';
-// 1단계 · 입장 (F-01 접속 코드) — 코드와 상호만. 재료는 다음 화면 '소스 넣기'(F-26)에서
-// - QR 바로 입장: shorts.kdi.run/?code=KD0101 → 코드 칸 자동 채움
-// - 상호 기억: 다음 입장 때 자동으로 채움 ("지우기"로 삭제)
+// 1단계 · 로그인 — 이메일 인증번호 하나로 시작 (수업 코드 입장은 닫음)
+// - 회원 기능이 꺼져 있을 때만(비상시) 예전 코드 입장 화면을 보여 줌
+// - 서버 확인 전에는 '불러오는 중'만 보여 줘 옛 화면이 깜빡이지 않게 함 (지난 결과를 폰에 기억)
 // - 남은 작업(2시간 이내)이 있으면 "이어서 하기"
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -43,11 +43,16 @@ function Showcase() {
   );
 }
 
-// 회원 기능이 켜지면 수업 코드 입장은 접어서 보여 줌 (전환 기간)
-function Wrap({ on, children }) {
-  if (!on) return children;
-  return <details className="legacy"><summary>수업 코드로 입장 (기존 방식)</summary><div>{children}</div></details>;
+// 이렇게 만들어져요 (처음 온 분께 한눈에)
+function HowTo() {
+  return (
+    <div className="howto" aria-label="만드는 순서">
+      <b>이렇게 만들어져요</b>
+      <ol><li><span>📷</span>사진 넣기</li><li><span>✨</span>AI가 글쓰기</li><li><span>🎬</span>영상 완성</li></ol>
+    </div>
+  );
 }
+const ME_KEY = 'kdi-me-on';
 
 export default function Entry() {
   const router = useRouter();
@@ -61,8 +66,9 @@ export default function Entry() {
   const [bad, setBad] = useState(''); // 'code' | 'name'
   const codeRef = useRef(null);
   const nameRef = useRef(null);
-  const [me, setMe] = useState(null); // 회원 기능 상태 (꺼져 있으면 예전 화면 그대로)
-  const refreshMe = () => getMe().then(setMe);
+  const [me, setMe] = useState(null); // 회원 기능 상태 (확인 전에는 null)
+  const [guess, setGuess] = useState(null); // 지난번 결과 (깜빡임 방지)
+  const refreshMe = () => getMe().then((m) => { setMe(m); try { localStorage.setItem(ME_KEY, m && m.enabled ? '1' : '0'); } catch { /* 무시 */ } });
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
@@ -70,6 +76,7 @@ export default function Entry() {
     if (qc) setCode(cleanCode(qc).slice(0, 20));
     if (q.get('need')) setNotice('먼저 입장해 주세요.');
     if (q.get('loginError')) setNotice('로그인하지 못했어요. 다시 눌러 주세요.');
+    try { setGuess(localStorage.getItem(ME_KEY)); } catch { /* 무시 */ }
     refreshMe();
     const n = recallName();
     if (n) { setName(n); setSaved(true); }
@@ -103,8 +110,9 @@ export default function Entry() {
     } finally { setBusy(false); }
   }
 
+  const loading = me === null;
   const member = !!(me && me.enabled);
-  const legacy = !member || me.legacyCode !== false;
+  const legacy = !loading && (!member || me.legacyCode === true); // 회원 기능이 꺼진 비상시에만 코드 입장
   return (
     <>
       <Steps now={1} />
@@ -122,16 +130,17 @@ export default function Entry() {
               <button type="button" className="btn" onClick={() => router.push('/store')}>이어서 하기 →</button>
             </div>
           )}
+          {loading && <div className="mbox skel" role="status" aria-label="불러오는 중">{guess !== '0' ? <><i /><i /><i className="btnSkel" /></> : <span className="hint">불러오는 중…</span>}</div>}
           {member && <MemberBox me={me} onRefresh={refreshMe} />}
           {member && legacy && <div className="orline">또는</div>}
-          {(!member || legacy) && (
+          {legacy && (
           <form onSubmit={go} noValidate style={{ display: 'contents' }}>
-          <Wrap on={member}>
-          <label>접속 코드
+          {!member && <p className="notice">지금은 회원 로그인을 잠시 쓸 수 없어 수업 코드로 들어가요.</p>}
+          <label>수업 코드
             <span className="inIcon"><Icon name="key" size={18} /><input ref={codeRef} className="code" type="text" value={code} onChange={(e) => setCode(cleanCode(e.target.value))}
               placeholder="예: KD0101" autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="next"
               aria-invalid={bad === 'code'} aria-describedby="codeHint" /></span>
-            <span className="hint" id="codeHint">코드는 별도로 안내해 드려요.</span>
+            <span className="hint" id="codeHint">코드는 강사님이 알려 드려요.</span>
           </label>
           <label>상호(제품명)
             <span className="inIcon"><Icon name="store" size={18} /><input ref={nameRef} type="text" value={name} onChange={(e) => { setName(e.target.value); setSaved(false); }}
@@ -141,11 +150,12 @@ export default function Entry() {
             )}
           </label>
           {err && <p className="err" role="alert">{err}</p>}
-          <button className={member ? 'btn' : 'btn main'} type="submit" disabled={busy} style={member ? { minHeight: 50, fontSize: 16 } : undefined}>{busy ? '확인 중…' : <>{member ? '수업 코드로 입장' : '시작하기'} <Icon name="arrow" size={20} /></>}</button>
-          </Wrap>
+          <button className="btn main" type="submit" disabled={busy}>{busy ? '확인 중…' : <>시작하기 <Icon name="arrow" size={20} /></>}</button>
           </form>
           )}
+          {!(me && me.loggedIn) && <HowTo />}
           <InstallButton />
+          <p className="foot"><a href="/terms" className="linkBtn">이용약관</a> · <a href="/privacy" className="linkBtn">개인정보처리방침</a>{me && me.contact ? <> · <a href={`mailto:${me.contact}?subject=${encodeURIComponent('[KDI SHORTS] 문의')}`} className="linkBtn">문의하기</a></> : null}</p>
         </div>
         <Showcase />
       </div>

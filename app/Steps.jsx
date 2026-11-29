@@ -1,7 +1,7 @@
-// 상단 배너: ▶ + KDI 로고 + SHORTS + 한 줄 소개 + 진행 단계(입장 → 소스 넣기 → 만들기 → 완성)
+// 상단 배너: ▶ + KDI 로고 + SHORTS + 한 줄 소개 + 진행 단계(로그인 → 소스 넣기 → 만들기 → 완성)
 import Icon from './Icon';
 
-const NAMES = ['입장', '소스 넣기', '만들기', '완성'];
+const NAMES = ['로그인', '소스 넣기', '만들기', '완성'];
 
 export default function Steps({ now }) {
   return (
