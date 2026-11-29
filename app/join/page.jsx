@@ -42,7 +42,7 @@ export default function Join() {
   const inp = { height: 52, border: '1px solid var(--line2)', borderRadius: 10, padding: '0 14px', font: 'inherit', fontSize: 17 };
   return (
     <>
-      <Steps now={1} />
+      <Steps now={1} back={{ href: '/', label: '← 처음으로' }} />
       <form className="page" onSubmit={submit} noValidate>
         <div className="card" style={{ gap: 16 }}>
           <h1 style={{ fontSize: 22, margin: 0, color: 'var(--navy2)' }}>처음 한 번만 적어 주세요</h1>

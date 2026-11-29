@@ -89,6 +89,12 @@ header .brand{gap:9px}header .brand img{height:26px}
 header .brandPlay{width:26px;height:26px;border-radius:7px;background:rgba(255,255,255,.14);display:grid;place-items:center;color:#fff}
 header .brand b{font-size:13px;letter-spacing:1.5px;color:#0B2F66;background:#FFD84D;border-radius:6px;padding:3px 7px}
 header .tag{font-size:13px;opacity:.8}
+/* 고정 머리 띠: 오른쪽 위 [← 이전] · 내리면 한 줄로 얇아짐 */
+header{position:sticky;top:0;z-index:60}
+header .topBack{order:4;margin-left:8px;min-height:44px;padding:0 14px;border-radius:22px;border:2px solid rgba(255,255,255,.75);background:rgba(255,255,255,.12);color:#fff;font-size:15px;font-weight:900;display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap}
+header .miniStep{display:none;font-size:14px;font-weight:900;color:#FFD84D;white-space:nowrap}
+header.mini{min-height:0;padding-top:6px;padding-bottom:6px}header.mini .steps,header.mini .tag{display:none}header.mini .miniStep{display:inline}header.mini .topBack{margin-left:auto}
+@media(max-width:600px){header .topBack{order:2;margin-left:auto}header .steps{order:3}}
 header .step{border-color:rgba(255,255,255,.28);padding:5px 12px;font-size:13px;color:rgba(255,255,255,.88)}
 header .step.on{color:var(--ind);border-color:#fff}header .step.past{background:rgba(255,255,255,.12)}
 main{max-width:1360px;padding:20px;gap:18px}
@@ -150,7 +156,7 @@ textarea{border-color:var(--line2)}
 </head>
 <body>
 <div id="kakaoBar" style="display:none;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:10px 16px;background:#FEE500;color:#191600;font-weight:700;font-size:15px"><span>카카오톡 안에서는 영상 저장이 잘 안 돼요.</span><a id="kakaoGo" class="btn" style="min-height:40px;background:#191600;color:#FEE500;border:0"></a></div>
-<header><a href="/store" class="brand" aria-label="KDI SHORTS"><span class="brandPlay"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span><img src="/kdi-logo.svg" alt="KDI" width="64" height="28"><b>SHORTS</b></a><span class="tag">홍보 쇼츠 영상 바로 만들기</span>
+<header><a href="/store" class="brand" aria-label="KDI SHORTS"><span class="brandPlay"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span><img src="/kdi-logo.svg" alt="KDI" width="64" height="28"><b>SHORTS</b></a><span class="tag" id="topTag">홍보 쇼츠 영상 바로 만들기</span><span class="miniStep">3/4 만들기</span><a class="topBack" id="topBack" href="/store">← 이전</a>
 <nav class="steps" aria-label="진행 단계"><span class="step past">✓ 로그인</span><span class="arrow">→</span><span class="step past">✓ 소스 넣기</span><span class="arrow">→</span><span class="step on" aria-current="step">3 만들기</span><span class="arrow">→</span><span class="step">4 완성</span></nav></header>
 <main>
   <div class="summary" id="summary" role="status"></div>
@@ -957,6 +963,9 @@ function accOpen(card,open,noScroll){ACC.forEach(c=>{const on=c===card&&open;c.c
   if(open&&!noScroll)setTimeout(()=>{try{card.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}},50);}
 // 만들 것(goal): 첫 화면 카드에서 고름 — poster(포스터 한 장)·letter(초대의 글만)이면 필요한 칸만 보여 줌. 없으면 영상(전체)
 const GOAL=(()=>{try{const g=new URLSearchParams(location.search).get('goal');return g==='poster'||g==='letter'?g:'video';}catch(e){return 'video';}})();
+(function(){const h=document.querySelector('header');if(!h)return;let on=false;
+  const f=()=>{const y=window.scrollY||0;const n=on?y>10:y>80;if(n!==on){on=n;h.classList.toggle('mini',n);}};f();window.addEventListener('scroll',f,{passive:true});
+  if(GOAL!=='video'){const t=document.getElementById('topTag');if(t)t.textContent=GOAL==='letter'?'초대의 글 쓰기':'포스터 한 장 만들기';}})();
 function applyGoal(){if(GOAL==='video')return;
   const hide=(el)=>{if(el)el.style.display='none';};
   hide($('stageCol'));hide($('makeDock'));hide($('summary'));hide($('make')&&$('make').closest('section'));document.querySelectorAll('.teachOnly').forEach(hide);

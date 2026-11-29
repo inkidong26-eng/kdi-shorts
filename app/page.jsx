@@ -115,7 +115,7 @@ export default function Entry() {
   const legacy = !loading && (!member || me.legacyCode === true); // 회원 기능이 꺼진 비상시에만 코드 입장
   return (
     <>
-      <Steps now={1} />
+      <Steps now={1} back={member && me.loggedIn && me.profile ? { href: '/me', label: '내 정보' } : undefined} />
       <div className="entry">
         <div className="card cream entryCard">
           {!(member && me.loggedIn && me.profile) && <div>

@@ -54,7 +54,7 @@ export default function Me() {
   const inp = { height: 48, border: '1px solid var(--line2)', borderRadius: 10, padding: '0 12px', font: 'inherit', fontSize: 16 };
   return (
     <>
-      <Steps now={1} />
+      <Steps now={1} back={{ href: '/', label: '← 처음으로' }} />
       <div className="page">
         <div className="card">
           <h1 style={{ fontSize: 22, margin: 0, color: 'var(--navy2)' }}>내 정보</h1>

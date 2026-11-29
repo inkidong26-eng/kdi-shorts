@@ -2,7 +2,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;font-family:"Noto Sans KR","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);word-break:keep-all;font-size:16px;-webkit-text-size-adjust:100%}
 /* 상단 */
-.top{min-height:58px;color:#fff;border-bottom:4px solid var(--apricot);display:flex;align-items:center;gap:14px;padding:8px 24px;flex-wrap:wrap;background:linear-gradient(90deg,#0B2F66,#14327A 55%,#22357E)}
+.top{position:sticky;top:0;z-index:60;min-height:58px;color:#fff;border-bottom:4px solid var(--apricot);display:flex;align-items:center;gap:14px;padding:8px 24px;flex-wrap:wrap;background:linear-gradient(90deg,#0B2F66,#14327A 55%,#22357E)}
 .brand{display:flex;align-items:center;gap:9px;text-decoration:none;color:#fff}
 .brandPlay{width:26px;height:26px;border-radius:7px;background:rgba(255,255,255,.14);display:grid;place-items:center;color:#fff}
 .brand img{height:26px;width:auto;display:block}
@@ -202,3 +202,13 @@ details.legacy>div{display:flex;flex-direction:column;gap:14px}
 @media (prefers-reduced-motion:reduce){.goalCard,.goalQ{animation:none}.artVideo::before{animation:none}}
 .goalBar{max-width:1180px;margin:12px auto 0;padding:0 16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:15px;font-weight:700;color:var(--brown)}
 .goalBar .pill{min-height:44px}
+
+/* 고정 머리 띠: 오른쪽 위 [← 이전] · 내리면 한 줄로 얇아짐 */
+.topBack{order:4;margin-left:8px;min-height:44px;padding:0 14px;border-radius:22px;border:2px solid rgba(255,255,255,.75);background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:15px;font-weight:900;display:inline-flex;align-items:center;text-decoration:none;cursor:pointer;white-space:nowrap}
+.topBack:hover{background:rgba(255,255,255,.22)}
+.miniStep{display:none;font-size:14px;font-weight:900;color:#FFD84D;white-space:nowrap}
+.top.mini{min-height:0;padding-top:6px;padding-bottom:6px}
+.top.mini .steps,.top.mini .tag{display:none}
+.top.mini .miniStep{display:inline}
+.top.mini .topBack{margin-left:auto}
+@media(max-width:600px){.topBack{order:2;margin-left:auto}.steps{order:3}.top.mini .miniStep{margin-left:4px}}

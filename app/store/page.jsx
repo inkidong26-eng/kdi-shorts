@@ -189,7 +189,7 @@ export default function Store() {
 
   return (
     <>
-      <Steps now={2} />
+      <Steps now={2} back={{ href: '/', label: '← 이전' }} tag={goal === 'letter' ? '초대의 글 쓰기' : goal === 'poster' ? '포스터 한 장 만들기' : undefined} />
       <div className="goalBar" role="group" aria-label="만들 것 바꾸기">
         <span>지금 만드는 것</span>
         {[['video', '🎬 영상'], ['poster', '📄 포스터'], ['letter', '💌 초대의 글']].map(([g, l]) => (
@@ -208,11 +208,13 @@ export default function Store() {
           {ev && <p className="hint">🔒 이름·사진·장소가 들어가요. 단체방이나 SNS에 올리기 전에 공개해도 되는지 꼭 확인해 주세요.</p>}
           <span className="lab">업종·용도 <small style={{ fontWeight: 400 }}>(청첩장·잔치 같은 행사는 🎉 행사·초대)</small></span>
           <IndustryPicker value={s.industry} custom={s.industryText || ''} onPick={(patch) => set(patch)} />
+          {goal === 'video' && <>
           <LengthSlider value={s.length} order={media.map((m) => ({ kind: m.kind, dur: m.dur }))} onChange={(v) => set({ length: v })} />
           <div className="grid2">
             <div><span className="lab">화면 비율</span><Pills items={ASPECTS} value={s.aspect} k="aspect" /></div>
             <div><span className="lab">목소리</span><Pills items={VOICES} value={voiceGender(s.voice)} k="voice" /></div>
           </div>
+          </>}
         </section>
         {goal !== 'letter' && <section className="card" style={{ flex: '1.25 1 460px' }}>
           <div className="cardHead"><h2><span className="num">2</span>{goal === 'poster' ? '포스터 재료 넣기' : '쇼츠 재료 넣기'}</h2><small>가진 것을 아무거나 넣으세요</small></div>
@@ -311,7 +313,7 @@ export default function Store() {
               : saved && saved.ok && <p className="ok" role="status" style={{ textAlign: 'center', margin: 0 }}>✓ {[photos.length && `사진 ${photos.length}장`, videos.length && `영상 ${videos.length}개`].filter(Boolean).join(' · ')} 저장됐어요. 다음 화면으로 그대로 넘어가요.</p>)}
           <a className="btn main" href={goHref} aria-disabled={!ready} style={ready ? undefined : { opacity: 0.45, cursor: 'default' }} onClick={(e) => { if (!ready) { e.preventDefault(); setMsg(saving ? '사진을 저장하는 중이에요. "저장됐어요"가 나온 뒤 눌러 주세요.' : saveBad ? '사진이 저장되지 않았어요. 위 안내대로 다른 브라우저로 열어 주세요.' : needMsg); } }}>{saving ? '📷 사진 넣는 중… 잠깐만요' : <>{goText} <Icon name="arrow" size={20} /></>}</a>
           <div className="footRow">
-            <span><button type="button" className="textLink" onClick={() => router.push('/')}>← 이전</button> · <button type="button" className="textLink warnc" onClick={() => { clear(); router.replace('/'); }}>작업 끝내기 · 내 정보 지우기</button></span>
+            <span><button type="button" className="textLink warnc" onClick={() => { clear(); router.replace('/'); }}>작업 끝내기 · 내 정보 지우기</button></span>
           </div>
         </section>}
         {goal === 'letter' && <section className="card" style={{ flex: '1 1 380px' }}>
@@ -319,7 +321,6 @@ export default function Store() {
           <p className="hint">주인공·행사 이름과 날짜·장소만 적으면 돼요. 다음 화면에서 느낌·계절을 고르면 AI가 글 3개를 써 줘요.</p>
           {msg && <p className="err" role="alert">{msg}</p>}
           <a className="btn main" href={goHref} aria-disabled={!ready} style={ready ? undefined : { opacity: 0.45, cursor: 'default' }} onClick={(e) => { if (!ready) { e.preventDefault(); setMsg(needMsg); } }}>{goText} <Icon name="arrow" size={20} /></a>
-          <div className="footRow"><span><button type="button" className="textLink" onClick={() => router.push('/')}>← 처음으로</button></span></div>
         </section>}
       </div>
     </>
