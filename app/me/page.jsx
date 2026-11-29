@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Steps from '../Steps';
 import { authClient, getMe } from '../../lib/authClient';
 import { clear } from '../../lib/local';
+import { PinSetup, PIN_KEYS, setLS } from '../PinPad';
 
 export default function Me() {
   const router = useRouter();
@@ -13,6 +14,8 @@ export default function Me() {
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [bye, setBye] = useState('');
+  const [pinEdit, setPinEdit] = useState(false);
+  const [pinMsg, setPinMsg] = useState('');
 
   useEffect(() => {
     getMe().then((m) => {
@@ -30,6 +33,12 @@ export default function Me() {
     const j = await r.json().catch(() => ({}));
     if (j.ok) setMsg('✓ 이름을 바꿨어요.'); else setErr(j.error || '저장하지 못했어요.');
   }
+  async function reload() { const m = await getMe(); setMe(m); }
+  async function pinOff() {
+    setPinMsg('');
+    const r = await fetch('/api/auth/pin/remove', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    if (r.ok) { setLS(PIN_KEYS.on, ''); setPinMsg('숫자 로그인을 껐어요. 다음부터는 메일 인증번호로 로그인해요.'); reload(); } else setPinMsg('끄지 못했어요. 다시 눌러 주세요.');
+  }
   async function logout() { try { await authClient.signOut(); } catch { /* 무시 */ } clear(false); router.replace('/'); }
   async function withdraw() {
     setErr('');
@@ -38,7 +47,7 @@ export default function Me() {
     const j = await r.json().catch(() => ({}));
     if (!j.ok) { setErr(j.error || '탈퇴하지 못했어요.'); return; }
     try { await authClient.signOut(); } catch { /* 이미 지워짐 */ }
-    clear(true);
+    clear(true); setLS(PIN_KEYS.email, ''); setLS(PIN_KEYS.on, ''); setLS(PIN_KEYS.later, '');
     router.replace('/?bye=1');
   }
 
@@ -58,6 +67,22 @@ export default function Me() {
             <a className="btn" href="/">← 처음으로</a>
             <button className="btn" type="button" onClick={logout}>로그아웃</button>
           </div>
+        </div>
+        <div className="card">
+          <h2 style={{ margin: 0 }}>🔢 숫자 6자리 로그인</h2>
+          {me.pin && me.pin.has && !me.pin.locked && !pinEdit && <>
+            <p className="hint">켜져 있어요. 로그인할 때 메일 대신 숫자 6자리만 누르면 돼요.</p>
+            <div className="row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button className="btn" type="button" onClick={() => { setPinEdit(true); setPinMsg(''); }}>숫자 바꾸기</button>
+              <button className="btn" type="button" onClick={pinOff}>숫자 로그인 끄기</button>
+            </div>
+          </>}
+          {me.pin && (!me.pin.has || me.pin.locked || pinEdit) && (
+            <PinSetup email={me.email} title={pinEdit ? '🔢 새 숫자 6자리를 눌러 주세요' : me.pin.locked ? '🔢 잠긴 숫자를 새로 정해 주세요' : undefined}
+              onSaved={() => { setPinEdit(false); setPinMsg('✓ 숫자를 저장했어요.'); reload(); }}
+              onLater={pinEdit ? () => setPinEdit(false) : undefined} />
+          )}
+          {pinMsg && <p className="ok" role="status">{pinMsg}</p>}
         </div>
         <div className="card">
           <h2 style={{ margin: 0 }}>회원 탈퇴</h2>

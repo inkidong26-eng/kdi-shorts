@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { authClient } from '../lib/authClient';
 import { externalUrl } from './KakaoEscape';
 import { startSession, rememberName } from '../lib/local';
+import { PinPad, PinSetup, PIN_KEYS, getLS, setLS } from './PinPad';
 
 export default function MemberBox({ me, onRefresh }) {
   const router = useRouter();
@@ -13,6 +14,38 @@ export default function MemberBox({ me, onRefresh }) {
   const [err, setErr] = useState('');
   const [inKakao, setInKakao] = useState(false);
   const [em, setEm] = useState({ email: '', code: '', sent: false });
+  // 숫자 6자리 로그인: 이 폰에서 숫자를 정해 둔 적이 있으면 숫자 화면부터
+  const [last, setLast] = useState('');
+  const [pinMode, setPinMode] = useState(false);
+  const [pin, setPin] = useState('');
+  const [setupDone, setSetupDone] = useState(false);
+  const [later, setLater] = useState(false);
+  const [standalone, setStandalone] = useState(true);
+  useEffect(() => {
+    const e = getLS(PIN_KEYS.email); setLast(e);
+    if (e) setEm((x) => ({ ...x, email: e }));
+    setPinMode(!!(e && getLS(PIN_KEYS.on)));
+    try { setStandalone(window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true); } catch { setStandalone(false); }
+    const l = Number(getLS(PIN_KEYS.later) || 0); setLater(l && Date.now() - l < 7 * 864e5); // 7일 동안은 다시 묻지 않음
+  }, []);
+  // 로그인 상태에서 숫자가 이미 있으면 이 폰에 기억
+  useEffect(() => { if (me.loggedIn && me.email && me.pin) { setLS(PIN_KEYS.email, me.email); setLS(PIN_KEYS.on, me.pin.has && !me.pin.locked ? '1' : ''); } }, [me]);
+
+  async function pinLogin(v) {
+    setErr(''); setBusy('pin');
+    try {
+      const r = await fetch('/api/auth/pin/sign-in', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: last, pin: v }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) { onRefresh(); return; }
+      setPin('');
+      if (r.status === 429) { setErr('잠시 뒤(1분) 다시 눌러 주세요.'); return; }
+      if (j.code === 'NO_PIN') { setLS(PIN_KEYS.on, ''); setPinMode(false); setErr(j.message); return; }
+      if (j.code === 'LOCKED') { setLS(PIN_KEYS.on, ''); setErr(j.message); return; }
+      setErr(j.message || '숫자가 맞지 않아요.');
+    } catch { setPin(''); setErr('인터넷 연결을 확인하고 다시 눌러 주세요.'); } finally { setBusy(''); }
+  }
+  function forgot() { setPinMode(false); setPin(''); setErr(''); setEm({ email: last, code: '', sent: false }); }
+  function otherEmail() { setLS(PIN_KEYS.email, ''); setLS(PIN_KEYS.on, ''); setLast(''); setPinMode(false); setPin(''); setErr(''); setEm({ email: '', code: '', sent: false }); }
 
   useEffect(() => {
     setInKakao(/KAKAOTALK/i.test(navigator.userAgent));
@@ -50,6 +83,7 @@ export default function MemberBox({ me, onRefresh }) {
     try {
       const r = await authClient.signIn.emailOtp({ email: em.email, otp });
       if (r && r.error) { setErr('인증번호가 맞지 않거나 시간이 지났어요. 다시 확인하거나 "다시 받기"를 눌러 주세요.'); return; }
+      setLS(PIN_KEYS.email, em.email); setLast(em.email);
       onRefresh();
     } catch { setErr('인터넷 연결을 확인하고 다시 눌러 주세요.'); } finally { setBusy(''); }
   }
@@ -80,6 +114,13 @@ export default function MemberBox({ me, onRefresh }) {
         {me.admin ? <span className="quota">👑 관리자 · 횟수 제한 없음 · 강사 모드</span>
           : q && <span className="quota" aria-label={`이번 달 ${q.limit}회 중 ${q.remaining}회 남음`}>이번 달 남은 횟수 <span className="dots" aria-hidden="true">{Array.from({ length: Math.min(q.limit, 10) }, (_, i) => <i key={i} className={i < q.remaining ? 'on' : ''} />)}</span> <b>{q.remaining}</b> / {q.limit}회</span>}
         {me.profile.status === 'suspended' && <p className="err">이용이 잠시 멈춰 있어요. 관리자에게 문의해 주세요.</p>}
+        {me.pin && (!me.pin.has || me.pin.locked) && !setupDone && !later && (
+          <PinSetup email={me.email} title={me.pin.locked ? '🔢 잠긴 숫자를 새로 정해 주세요' : undefined}
+            onSaved={() => { setSetupDone(true); onRefresh(); }}
+            onLater={() => { setLS(PIN_KEYS.later, String(Date.now())); setLater(true); }} />
+        )}
+        {setupDone && <p className="ok" role="status">✓ 숫자를 정했어요. 다음부터는 숫자 6자리만 누르면 로그인돼요.</p>}
+        {!standalone && <p className="hint" style={{ margin: 0 }}>📱 <b>홈 화면에 추가</b>해 두면 앱처럼 열리고 로그인이 오래 유지돼요. (아이폰: 사파리 아래 공유 버튼 → 홈 화면에 추가 · 안드로이드: 크롬 ⋮ → 홈 화면에 추가)</p>}
         {err && <p className="err" role="alert">{err}</p>}
         <button type="button" className="btn main" onClick={enter} disabled={!!busy || me.profile.status === 'suspended'}>{busy === 'enter' ? '확인 중…' : '🎬 영상 만들기 시작 →'}</button>
         <span className="hint">
@@ -97,6 +138,20 @@ export default function MemberBox({ me, onRefresh }) {
     <button type="button" className="sbtn" onClick={() => social('google')} disabled={!!busy}><span className="gmark">G</span>{busy === 'google' ? '구글로 이동 중…' : '구글로 시작하기'}</button>
   );
   const social2 = p.kakao || p.google;
+  if (pinMode && last) {
+    return (
+      <div className="mbox">
+        <div className="mbox testBox">
+          <b className="testTitle">🔢 숫자로 로그인</b>
+          <span className="hint"><b>{last}</b></span>
+          <PinPad label="숫자 6자리를 눌러 주세요" value={pin} onChange={setPin} autoFocus disabled={busy === 'pin'} onDone={pinLogin} />
+          {busy === 'pin' && <span className="hint">확인 중…</span>}
+          {err && <p className="err" role="alert">{err}</p>}
+          <span className="hint pinLinks"><button type="button" className="linkBtn" onClick={forgot}>숫자를 잊었어요</button> · <button type="button" className="linkBtn" onClick={otherEmail}>다른 메일로 로그인</button></span>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="mbox">
       {p.email && (!em.sent ? (

@@ -1,6 +1,7 @@
 // 내 정보: GET 상태·남은 횟수 / POST 가입·이름 수정 / DELETE 회원 탈퇴
 import { who, json, providers } from '../../../lib/guard';
 import { quota, saveProfile, withdraw } from '../../../lib/member';
+import { pinStatus } from '../../../lib/pin-plugin';
 export const runtime = 'nodejs';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -12,8 +13,9 @@ export async function GET(req) {
   const contact = String(process.env.ADMIN_EMAILS || '').split(/[,\s]+/).filter(Boolean)[0] || '';
   const base = { enabled: true, providers: providers(), legacyCode: process.env.LEGACY_CODE_ENTRY === '1', contact };
   if (!w.user) return json(200, { ...base, loggedIn: false });
-  let q = null;
+  let q = null, pin = null;
   try { if (w.profile) q = await quota(w.user.id); } catch { q = null; }
+  try { pin = await pinStatus(w.user.id); } catch { pin = null; }
   return json(200, {
     ...base,
     loggedIn: true,
@@ -23,6 +25,7 @@ export async function GET(req) {
     profile: w.profile ? { name: w.profile.name, classCode: w.profile.class_code, status: w.profile.status } : null,
     quota: q,
     admin: w.admin,
+    pin,
   });
 }
 
