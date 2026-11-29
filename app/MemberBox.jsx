@@ -5,8 +5,14 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { authClient } from '../lib/authClient';
 import { externalUrl } from './KakaoEscape';
-import { startSession, rememberName } from '../lib/local';
+import { startSession, rememberName, save as saveLocal, load as loadLocal } from '../lib/local';
 import { PinPad, PinSetup, PIN_KEYS, getLS, setLS } from './PinPad';
+
+const GOALS = [
+  ['video', '홍보·초대 영상', '사진만 넣으면 자막·목소리·음악까지 · 약 5분', 'artVideo'],
+  ['poster', '포스터 한 장', '카톡·인쇄용 금색 고급형 · 약 3분', 'artPoster'],
+  ['letter', '초대의 글만', 'AI가 3가지 써 줘요 · 약 1분', 'artLetter'],
+];
 
 export default function MemberBox({ me, onRefresh }) {
   const router = useRouter();
@@ -21,6 +27,8 @@ export default function MemberBox({ me, onRefresh }) {
   const [setupDone, setSetupDone] = useState(false);
   const [later, setLater] = useState(false);
   const [standalone, setStandalone] = useState(true);
+  const [lastWork, setLastWork] = useState(null); // 하던 작업 (이 폰에 남은 것)
+  useEffect(() => { try { const c = loadLocal(); const n = c && c.store && c.store.name; if (n) setLastWork({ label: n, goal: c.goal }); } catch { /* 없음 */ } }, []);
   useEffect(() => {
     const e = getLS(PIN_KEYS.email); setLast(e);
     if (e) setEm((x) => ({ ...x, email: e }));
@@ -88,15 +96,17 @@ export default function MemberBox({ me, onRefresh }) {
     } catch { setErr('인터넷 연결을 확인하고 다시 눌러 주세요.'); } finally { setBusy(''); }
   }
 
-  async function enter() {
-    setErr(''); setBusy('enter');
+  // goal: video(영상) · poster(포스터 한 장) · letter(초대의 글만) — 재료는 셋이 같이 씀
+  async function enter(goal = 'video') {
+    setErr(''); setBusy('enter:' + goal);
     try {
       const r = await fetch('/api/session/member', { method: 'POST' });
       const j = await r.json();
       if (!j.ok) { if (j.need === 'join') { router.push('/join'); return; } setErr(j.error || '입장하지 못했어요.'); return; }
       startSession({ code: 'MEMBER', name: j.name, sessionId: j.sessionId, remaining: j.remaining, member: true });
       rememberName(j.name);
-      router.push('/store');
+      saveLocal({ goal });
+      router.push(goal === 'letter' ? '/store?goal=letter' : '/store');
     } catch { setErr('인터넷 연결을 확인하고 다시 눌러 주세요.'); } finally { setBusy(''); }
   }
 
@@ -110,7 +120,7 @@ export default function MemberBox({ me, onRefresh }) {
     const q = me.quota;
     return (
       <div className="mwelcome">
-        <b className="big">{me.profile.name}님, 반가워요 👋</b>
+        <b className="big">{me.profile.name}님, 오늘도 반가워요</b>
         {me.admin ? <span className="quota">👑 관리자 · 횟수 제한 없음 · 강사 모드</span>
           : q && <span className="quota" aria-label={`이번 달 ${q.limit}회 중 ${q.remaining}회 남음`}>이번 달 남은 횟수 <span className="dots" aria-hidden="true">{Array.from({ length: Math.min(q.limit, 10) }, (_, i) => <i key={i} className={i < q.remaining ? 'on' : ''} />)}</span> <b>{q.remaining}</b> / {q.limit}회</span>}
         {me.profile.status === 'suspended' && <p className="err">이용이 잠시 멈춰 있어요. 관리자에게 문의해 주세요.</p>}
@@ -120,9 +130,20 @@ export default function MemberBox({ me, onRefresh }) {
             onLater={() => { setLS(PIN_KEYS.later, String(Date.now())); setLater(true); }} />
         )}
         {setupDone && <p className="ok" role="status">✓ 숫자를 정했어요. 다음부터는 숫자 6자리만 누르면 로그인돼요.</p>}
-        {!standalone && <p className="hint" style={{ margin: 0 }}>📱 <b>홈 화면에 추가</b>해 두면 앱처럼 열리고 로그인이 오래 유지돼요. (아이폰: 사파리 아래 공유 버튼 → 홈 화면에 추가 · 안드로이드: 크롬 ⋮ → 홈 화면에 추가)</p>}
         {err && <p className="err" role="alert">{err}</p>}
-        <button type="button" className="btn main" onClick={enter} disabled={!!busy || me.profile.status === 'suspended'}>{busy === 'enter' ? '확인 중…' : '🎬 영상 만들기 시작 →'}</button>
+        <h2 className="goalQ">오늘은 무엇을<br />함께 만들어 볼까요?</h2>
+        <div className="goals">
+          {GOALS.map(([g, title, desc, art]) => (
+            <button key={g} type="button" className={'goalCard' + (g === 'video' ? ' main' : '')} onClick={() => enter(g)} disabled={!!busy || me.profile.status === 'suspended'}>
+              <span className={'goalArt ' + art} aria-hidden="true">{art === 'artPoster' ? <><small>어머니 칠순</small><b>잔치</b></> : art === 'artVideo' ? <small>자막이 나와요</small> : <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#C2415E" strokeWidth="2"><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 7l9 6 9-6" /></svg>}</span>
+              <span className="goalTxt"><b>{title}</b><span>{busy === 'enter:' + g ? '여는 중…' : desc}</span></span>
+              <span className="goalGo" aria-hidden="true">→</span>
+            </button>
+          ))}
+        </div>
+        <p className="goalNote">사진·이름·날짜는 한 번만 넣으면 영상·포스터·글에 같이 쓰여요.</p>
+        {!standalone && <p className="hint" style={{ margin: 0 }}>📱 <b>홈 화면에 추가</b>해 두면 앱처럼 열리고 로그인이 오래 유지돼요. (아이폰: 사파리 아래 공유 버튼 → 홈 화면에 추가 · 안드로이드: 크롬 ⋮ → 홈 화면에 추가)</p>}
+        {lastWork && <button type="button" className="goalLast" onClick={() => enter(lastWork.goal || 'video')}>이어서 하기 · <b>{lastWork.label}</b> <span aria-hidden="true">→</span></button>}
         <span className="hint">
           <a href="/me" className="linkBtn">내 정보·탈퇴</a> · <button type="button" className="linkBtn" onClick={logout}>로그아웃</button>
           {me.admin && <> · <a href="/admin" className="linkBtn">관리자 화면</a></>}

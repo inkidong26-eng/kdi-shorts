@@ -118,13 +118,13 @@ export default function Entry() {
       <Steps now={1} />
       <div className="entry">
         <div className="card cream entryCard">
-          <div>
+          {!(member && me.loggedIn && me.profile) && <div>
             <span className="chip">이제 내 생각이 영상이 돼요</span>
             <h1>홍보 쇼츠 영상<br />바로 만들기</h1>
             <p className="lead">가게 사진과 간단한 소개만 넣으면 자막, 화면 전환, 배경음까지 어우러진 세로 쇼츠 영상을 완성해 드려요.</p>
-          </div>
+          </div>}
           {notice && <p className="notice" role="status">{notice}</p>}
-          {resume && (
+          {resume && !(member && me.loggedIn && me.profile) && (
             <div className="resume">
               <span><b>{resume.name}</b> 작업이 남아 있어요.</span>
               <button type="button" className="btn" onClick={() => router.push('/store')}>이어서 하기 →</button>

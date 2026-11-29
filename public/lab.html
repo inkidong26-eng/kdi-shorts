@@ -19,10 +19,10 @@ location.replace('/?need=1');})();
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
-:root{--navy:#08408C;--navy2:#0B2F66;--navy3:#EAF0FA;--ind:#22357E;--cream:#FFFCF2;--line:#E1E6EF;--line2:#CDD6E4;--sub:#5B6779;--ink:#18212F;--brown:#8A5230;--ok:#2E7D4F;--warn:#B45A12;--err:#B8423A;--bg:#F3F5F9;--sh:0 1px 2px rgba(16,32,64,.04),0 4px 14px rgba(16,32,64,.05)}
+:root{--navy:#08408C;--navy2:#0B2F66;--navy3:#FDECDD;--ind:#22357E;--cream:#FFFCF2;--line:#F0DCCA;--line2:#E3C9B3;--sub:#6E5646;--ink:#3B2A20;--brown:#8A4126;--ok:#2E7D4F;--warn:#B45A12;--err:#B8423A;--bg:#FFF7EE;--apricot:#E9A66B;--sh:0 1px 2px rgba(16,32,64,.04),0 4px 14px rgba(16,32,64,.05)}
 *{box-sizing:border-box}
 body{margin:0;font-family:"Noto Sans KR","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);word-break:keep-all}
-header{min-height:72px;color:#fff;padding:10px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:radial-gradient(rgba(255,255,255,.10) 1.4px,transparent 1.6px) 0 0/18px 18px,radial-gradient(circle at 80% -40%,rgba(61,139,255,.6),transparent 55%),linear-gradient(90deg,#0B2F66,#08408C 60%,#1557B0)}
+header{min-height:72px;color:#fff;border-bottom:4px solid var(--apricot);padding:10px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:radial-gradient(rgba(255,255,255,.10) 1.4px,transparent 1.6px) 0 0/18px 18px,radial-gradient(circle at 80% -40%,rgba(61,139,255,.6),transparent 55%),linear-gradient(90deg,#0B2F66,#08408C 60%,#1557B0)}
 header .brand{display:flex;align-items:center;gap:12px;text-decoration:none}header .brand img{height:32px;width:auto;display:block}
 header .brand b{font-size:22px;font-weight:900;letter-spacing:2px;color:#FFD84D}
 header .tag{font-size:14px;opacity:.85}
@@ -106,6 +106,7 @@ main{max-width:1360px;padding:20px;gap:18px}
 .card.acc.needs{border-color:#E9C46A;background:#FFFDF5}
 .accBody{display:none;flex-direction:column;gap:10px;padding:0 16px 16px}.card.acc.open>.accBody{display:flex}
 #makeDock{display:none}
+.goalNow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:2px solid var(--ind);border-radius:16px;padding:10px 14px;font-size:16px;color:var(--ink)}.goalNow .btn{min-height:44px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center;padding:0 14px}
 @media(max-width:900px){#makeDock{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(16,32,64,.08)}#makeDock button{flex:1;height:56px;font-size:18px;font-weight:900}body{padding-bottom:90px}body.busy #makeDock button{opacity:.6}}
 .letter{border:1px solid #E4D9FB;background:#FBF9FF;border-radius:14px;padding:4px 12px}.letter>summary{cursor:pointer;font-weight:900;color:#4B2FA8;min-height:48px;display:flex;align-items:center;gap:6px}.letter>summary small{font-weight:500;color:var(--sub)}
 .letterIn{display:flex;flex-direction:column;gap:10px;padding:4px 0 12px}.lab2{font-size:13px;color:var(--sub);width:34px;flex:none}
@@ -522,7 +523,7 @@ const SERIF_TONES=['formal','precious','respectful'];
 function seasonOf(){const m=/(\d{1,2})\s*월/.exec($('sAddr').value||'');const mo=m?+m[1]:new Date().getMonth()+1;return mo>=3&&mo<=5?'spring':mo<=8&&mo>=6?'summer':mo>=9&&mo<=11?'autumn':'winter';}
 function letterKey(){let sid='lab';try{sid=(JSON.parse(localStorage.getItem('kdi-shorts.v1')||'{}')||{}).sessionId||'lab';}catch(e){}return 'kdi-letter.'+sid;}
 function lSet(id,key,v){L[key]=v;document.querySelectorAll('#'+id+' .pill').forEach(b=>b.classList.toggle('on',b.dataset.v===v));}
-function initLetter(){const ev=S.purpose==='event'||S.purpose==='memorial';$('letterBox').style.display=ev?'block':'none';if(!ev)return;
+function initLetter(){const ev=S.purpose==='event'||S.purpose==='memorial'||GOAL==='letter';$('letterBox').style.display=ev?'block':'none';if(!ev)return;
   const mem=S.purpose==='memorial';
   document.querySelectorAll('#lTone .pill').forEach(b=>{b.style.display=mem?(b.dataset.v==='respectful'?'':'none'):(b.dataset.v==='respectful'?'none':'');b.onclick=()=>lSet('lTone','tone',b.dataset.v);});
   $('lSeason').style.display=mem?'none':'';
@@ -954,6 +955,21 @@ function accRefresh(){ACC.forEach(c=>{const s=accSum(c);const el=c.querySelector
 let accT=0;const accLater=()=>{clearTimeout(accT);accT=setTimeout(accRefresh,300);};
 function accOpen(card,open,noScroll){ACC.forEach(c=>{const on=c===card&&open;c.classList.toggle('open',on);c.querySelector('h2').setAttribute('aria-expanded',on?'true':'false');});
   if(open&&!noScroll)setTimeout(()=>{try{card.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}},50);}
+// 만들 것(goal): 첫 화면 카드에서 고름 — poster(포스터 한 장)·letter(초대의 글만)이면 필요한 칸만 보여 줌. 없으면 영상(전체)
+const GOAL=(()=>{try{const g=new URLSearchParams(location.search).get('goal');return g==='poster'||g==='letter'?g:'video';}catch(e){return 'video';}})();
+function applyGoal(){if(GOAL==='video')return;
+  const hide=(el)=>{if(el)el.style.display='none';};
+  hide($('stageCol'));hide($('makeDock'));hide($('summary'));hide($('make')&&$('make').closest('section'));document.querySelectorAll('.teachOnly').forEach(hide);
+  const bar=document.createElement('div');bar.className='goalNow';
+  bar.innerHTML=GOAL==='poster'?'<b>📄 포스터 한 장</b>을 만들고 있어요 <a href="/lab.html" class="btn">🎬 영상도 만들기</a> <a href="/" class="btn">처음으로</a>'
+    :'<b>💌 초대의 글</b>을 쓰고 있어요 <a href="/lab.html?goal=poster" class="btn">📄 포스터로</a> <a href="/" class="btn">처음으로</a>';
+  $('editor').prepend(bar);
+  if(GOAL==='poster'){ACC.forEach(c=>{if(!['media','store','poster'].includes(c.dataset.acc))hide(c);});
+    const pc=$('posterCard');accOpen(pc,true,true);setTimeout(()=>{try{if(!S.ps)$('posterGo').click();}catch(e){}},300);}
+  else{const lc=document.createElement('section');lc.className='card';lc.id='letterCard';lc.innerHTML='<h2 style="margin:0">💌 초대의 글</h2>';
+    const lb=$('letterBox');lb.style.display='block';lb.open=true;lc.appendChild(lb);const st=ACC.find(c=>c.dataset.acc==='store');(st||$('editor').firstChild).after(lc);
+    ACC.forEach(c=>{if(c.dataset.acc!=='store')hide(c);});const sc=ACC.find(c=>c.dataset.acc==='store');if(sc)accOpen(sc,!$('sName').value.trim(),true);
+    try{lc.scrollIntoView({block:'start'});}catch(e){}}}
 function initAcc(){const names=['media','store','len','text','fx','sound'];
   [...document.querySelectorAll('#editor > section.card')].filter(c=>!c.classList.contains('teachOnly')&&c.querySelector(':scope > h2 .n')).forEach((c,i)=>{c.dataset.acc=names[i]||('c'+i);ACC.push(c);});
   const pc=$('posterCard');if(pc){pc.dataset.acc='poster';ACC.push(pc);}
@@ -1249,7 +1265,7 @@ async function fromStore(){
   const lg=await idbGet('logo');if(lg){S.logo=await loadImg(lg);$('logoBtn').textContent='로고 바꾸기 (가져옴 ✓)';}
 }
 
-(async()=>{await fromStore();applyPurpose();try{initLink();}catch(e){console.warn('link',e);}try{initLetter();}catch(e){console.warn('letter',e);}try{initAcc();}catch(e){console.warn('acc',e);}try{VP&&VP.redraw();}catch(e){}try{await fromInbox();}catch(e){console.warn(e);}try{const tc=sessionStorage.getItem('kdi-teacher');if(tc)checkTeach(tc,true);}catch(e){}initScript();loadQuota();try{await document.fonts.load('900 60px "Noto Sans KR"');await document.fonts.load('500 40px "Noto Sans KR"');}catch(e){}rebuild();try{accRefresh();}catch(e){}
+(async()=>{await fromStore();applyPurpose();try{initLink();}catch(e){console.warn('link',e);}try{initLetter();}catch(e){console.warn('letter',e);}try{initAcc();}catch(e){console.warn('acc',e);}try{applyGoal();}catch(e){console.warn('goal',e);}try{VP&&VP.redraw();}catch(e){}try{await fromInbox();}catch(e){console.warn(e);}try{const tc=sessionStorage.getItem('kdi-teacher');if(tc)checkTeach(tc,true);}catch(e){}initScript();loadQuota();try{await document.fonts.load('900 60px "Noto Sans KR"');await document.fonts.load('500 40px "Noto Sans KR"');}catch(e){}rebuild();try{accRefresh();}catch(e){}
   if(!window.VideoEncoder)$('status').innerHTML='<span class="err">이 브라우저는 빠른 영상 만들기(WebCodecs)를 지원하지 않아요. 크롬 최신 버전을 권장합니다. (실시간 녹화로 대신 만들 수 있어요)</span>';})();
 })();
 </script>

@@ -1,8 +1,8 @@
-:root{--navy:#08408C;--navy2:#0B2F66;--navy3:#EAF0FA;--ind:#22357E;--cream:#FFFCF2;--line:#E1E6EF;--line2:#CDD6E4;--sub:#5B6779;--ink:#18212F;--brown:#8A5230;--ok:#2E7D4F;--warn:#B45A12;--err:#B8423A;--bg:#F3F5F9;--sh:0 1px 2px rgba(16,32,64,.04),0 4px 14px rgba(16,32,64,.05)}
+:root{--navy:#08408C;--navy2:#0B2F66;--navy3:#FDECDD;--ind:#22357E;--cream:#FFFCF2;--line:#F0DCCA;--line2:#E3C9B3;--sub:#6E5646;--ink:#3B2A20;--brown:#8A4126;--ok:#2E7D4F;--warn:#B45A12;--err:#B8423A;--bg:#FFF7EE;--apricot:#E9A66B;--sh:0 1px 2px rgba(16,32,64,.04),0 4px 14px rgba(16,32,64,.05)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;font-family:"Noto Sans KR","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);word-break:keep-all;font-size:16px;-webkit-text-size-adjust:100%}
 /* 상단 */
-.top{min-height:58px;color:#fff;display:flex;align-items:center;gap:14px;padding:8px 24px;flex-wrap:wrap;background:linear-gradient(90deg,#0B2F66,#14327A 55%,#22357E)}
+.top{min-height:58px;color:#fff;border-bottom:4px solid var(--apricot);display:flex;align-items:center;gap:14px;padding:8px 24px;flex-wrap:wrap;background:linear-gradient(90deg,#0B2F66,#14327A 55%,#22357E)}
 .brand{display:flex;align-items:center;gap:9px;text-decoration:none;color:#fff}
 .brandPlay{width:26px;height:26px;border-radius:7px;background:rgba(255,255,255,.14);display:grid;place-items:center;color:#fff}
 .brand img{height:26px;width:auto;display:block}
@@ -178,3 +178,27 @@ details.legacy>div{display:flex;flex-direction:column;gap:14px}
 .pinIn{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;border:0;background:transparent;color:transparent;caret-color:transparent}
 .pinSetup{border:1px solid #C9D5EC;background:#F6F8FD;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 .pinLinks .linkBtn{min-height:44px;padding:0 4px}
+
+/* 첫 화면: 무엇을 만들까요? (영상·포스터·초대의 글) */
+@keyframes kdiRise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes kdiKb{0%{transform:scale(1.05)}100%{transform:scale(1.2) translate(-4%,-3%)}}
+.goalQ{margin:6px 0 0;font-size:23px;font-weight:900;color:var(--brown);line-height:1.35;animation:kdiRise .45s ease both}
+.goals{display:flex;flex-direction:column;gap:12px}
+.goalCard{display:flex;align-items:center;gap:14px;text-align:left;background:#fff;border:2px solid var(--line);border-radius:22px;padding:14px 16px;font:inherit;color:var(--ink);cursor:pointer;min-height:88px;transition:transform .15s;animation:kdiRise .45s ease both}
+.goalCard:nth-child(2){animation-delay:.08s}.goalCard:nth-child(3){animation-delay:.16s}
+.goalCard.main{border-color:var(--ind);box-shadow:0 8px 20px rgba(34,53,126,.14)}
+.goalCard:active{transform:scale(.97)}.goalCard:disabled{opacity:.6}
+.goalArt{flex:none;width:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:14px;overflow:hidden;position:relative}
+.artVideo{height:92px;background:#22357E}.artVideo::before{content:"";position:absolute;inset:0;background:linear-gradient(160deg,#E9A66B,#9A5220);animation:kdiKb 6s ease-in-out infinite alternate}
+.artVideo small{position:relative;color:#fff;font-size:10px;font-weight:900;margin-top:auto;margin-bottom:8px;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.artPoster{height:84px;border-radius:8px;background:linear-gradient(160deg,#1C0B45,#5A2EA6);border:2px solid #E9B949;gap:1px}
+.artPoster small{color:#fff;font-size:9px;font-weight:900}.artPoster b{color:#E9B949;font-size:20px;font-weight:900;line-height:1}
+.artLetter{height:60px;background:#FDE8EC}
+.goalTxt{flex:1;display:flex;flex-direction:column;gap:3px}.goalTxt b{font-size:20px}.goalTxt span{font-size:15px;color:var(--sub);line-height:1.5}
+.goalGo{font-size:22px;font-weight:900;color:var(--ind)}
+.goalNote{margin:0;background:var(--navy3);border-radius:14px;padding:11px 14px;font-size:15px;line-height:1.55;color:var(--brown);font-weight:700}
+.goalLast{background:#fff;border:1px dashed var(--line2);border-radius:14px;min-height:48px;padding:0 14px;font:inherit;font-size:15px;color:var(--sub);text-align:left;cursor:pointer}
+.goalLast b{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.goalCard,.goalQ{animation:none}.artVideo::before{animation:none}}
+.goalBar{max-width:1180px;margin:12px auto 0;padding:0 16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:15px;font-weight:700;color:var(--brown)}
+.goalBar .pill{min-height:44px}
