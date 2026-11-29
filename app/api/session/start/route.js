@@ -3,6 +3,7 @@
 //   형식: 코드:1인하루횟수[:만료일 YYYY-MM-DD]
 // 4주차: Neon access_codes 테이블로 옮김 (PRD 16-1).
 import { issueToken } from '../../../../lib/session-token';
+import { authEnabled } from '../../../../lib/auth';
 export const runtime = 'nodejs';
 
 function parseCodes() {
@@ -16,6 +17,8 @@ function parseCodes() {
 }
 
 export async function POST(req) {
+  // 회원 기능이 켜져 있으면 코드 입장은 닫음 (모두 이메일 로그인). 비상시 LEGACY_CODE_ENTRY=1
+  if (authEnabled() && process.env.LEGACY_CODE_ENTRY !== '1') return Response.json({ ok: false, error: '이제 이메일로 로그인해서 시작해요. 첫 화면을 새로 열어 주세요.' }, { status: 403 });
   let body;
   try { body = await req.json(); } catch { return Response.json({ ok: false, error: '요청을 읽지 못했어요.' }, { status: 400 }); }
   const code = String(body.code || '').trim().toUpperCase();

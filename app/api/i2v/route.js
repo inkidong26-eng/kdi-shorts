@@ -5,6 +5,7 @@
 // 요청: { code, image(base64 JPEG), motion, aspect: '9:16'|'16:9' } → 응답: MP4 바이너리(스트리밍)
 //       { code, check: true } → { ok } (강사 코드 확인만)
 // 안정성: 사진 크기 제한 · 혼잡(429/5xx) 1회 재시도 · 전체 270초 제한 · 결과는 스트리밍(4.5MB 응답 제한 회피)
+import { isAdminRequest } from '../../../lib/admin-req';
 export const runtime = 'nodejs';
 export const maxDuration = 300;
 
@@ -68,8 +69,9 @@ export async function POST(req) {
   try { body = await req.json(); } catch { return fail(400, '요청을 읽지 못했어요. 사진이 너무 크면 다른 사진으로 해 보세요.'); }
 
   const code = process.env.INSTRUCTOR_CODE;
-  if (!code) return fail(503, '강사용 AI 영상 기능이 아직 켜지지 않았어요.');
-  if (!sameCode(body.code, code)) return fail(401, '강사 코드가 맞지 않아요.');
+  const admin = await isAdminRequest(req); // 관리자로 로그인했으면 강사 코드 없이도 강사 모드
+  if (!code && !admin) return fail(503, '강사용 AI 영상 기능이 아직 켜지지 않았어요.');
+  if (!admin && !sameCode(body.code, code)) return fail(401, '강사 코드가 맞지 않아요.');
   if (body.check) return Response.json({ ok: true, ready: !!process.env.GEMINI_API_KEY });
 
   const key = String(process.env.GEMINI_API_KEY || '').trim().split(/\s+/)[0]; // 줄바꿈·공백이 섞여 저장돼도 첫 값만 사용

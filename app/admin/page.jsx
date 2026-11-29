@@ -29,7 +29,7 @@ export default function Admin() {
     try {
       const r = await fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const j = await r.json();
-      if (!j.ok) setErr(j.error || '처리하지 못했어요.'); else { setMsg('✓ 처리했어요.'); await load(q); }
+      if (!j.ok) setErr(j.error || '처리하지 못했어요.'); else { setMsg(j.n != null ? `✓ ${j.n}명에게 처리했어요.` : '✓ 처리했어요.'); await load(q); }
     } catch { setErr('인터넷 연결을 확인해 주세요.'); } finally { setBusy(''); }
   }
 
@@ -50,6 +50,18 @@ export default function Admin() {
                   <span style={{ flex: '1 1 220px' }}><b>{r.name || '(이름 없음)'}</b> · {r.email} <span className="hint">· {fmt(r.created_at)}</span></span>
                   <button className="btn" style={{ background: 'var(--ind)', color: '#fff', border: 0, minHeight: 44 }} disabled={!!busy} onClick={() => act({ action: 'grant', userId: r.user_id, n: 3 }, 'g' + r.id)}>+3회 승인</button>
                   <button className="btn" style={{ minHeight: 44 }} disabled={!!busy} onClick={() => act({ action: 'reject', requestId: r.id }, 'r' + r.id)}>거절</button>
+                </div>
+              ))}
+            </div>
+            <div className="card">
+              <h2 style={{ margin: 0 }}>수업별 <span className="tag">{(d.classes || []).length}개</span> <span className="hint">· 가입할 때 적은 수업 코드</span></h2>
+              {!(d.classes || []).length && <p className="hint">아직 수업 코드를 적고 가입한 사람이 없어요. 수업 때 "가입 화면의 수업 코드 칸에 OOO을 적어 주세요"라고 안내하세요.</p>}
+              {(d.classes || []).map((c) => (
+                <div key={c.class_code} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', borderBottom: '1px solid var(--line)', padding: '8px 0' }}>
+                  <span style={{ flex: '1 1 200px' }}><b>{c.class_code}</b> · {c.n}명 <span className="hint">· 이번 달 {c.used || 0}회 사용</span></span>
+                  <button className="btn" style={{ minHeight: 44 }} onClick={() => { setQ(c.class_code); load(c.class_code); }}>수강생 보기</button>
+                  <button className="btn" style={{ background: 'var(--ind)', color: '#fff', border: 0, minHeight: 44 }} disabled={!!busy}
+                    onClick={() => { if (confirm(`${c.class_code} 수업 ${c.n}명 모두에게 이번 달 +3회를 줄까요?`)) act({ action: 'grantClass', classCode: c.class_code, n: 3 }, 'c' + c.class_code); }}>모두 +3회</button>
                 </div>
               ))}
             </div>

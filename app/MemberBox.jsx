@@ -76,11 +76,12 @@ export default function MemberBox({ me, onRefresh }) {
     const q = me.quota;
     return (
       <div className="mwelcome">
-        <b className="big">{me.profile.name}님, 반가워요</b>
-        {q && <span className="quota">이번 달 남은 횟수 {q.remaining} / {q.limit}회</span>}
+        <b className="big">{me.profile.name}님, 반가워요 👋</b>
+        {me.admin ? <span className="quota">👑 관리자 · 횟수 제한 없음 · 강사 모드</span>
+          : q && <span className="quota" aria-label={`이번 달 ${q.limit}회 중 ${q.remaining}회 남음`}>이번 달 남은 횟수 <span className="dots" aria-hidden="true">{Array.from({ length: Math.min(q.limit, 10) }, (_, i) => <i key={i} className={i < q.remaining ? 'on' : ''} />)}</span> <b>{q.remaining}</b> / {q.limit}회</span>}
         {me.profile.status === 'suspended' && <p className="err">이용이 잠시 멈춰 있어요. 관리자에게 문의해 주세요.</p>}
         {err && <p className="err" role="alert">{err}</p>}
-        <button type="button" className="btn main" onClick={enter} disabled={!!busy || me.profile.status === 'suspended'}>{busy === 'enter' ? '확인 중…' : '시작하기 →'}</button>
+        <button type="button" className="btn main" onClick={enter} disabled={!!busy || me.profile.status === 'suspended'}>{busy === 'enter' ? '확인 중…' : '🎬 영상 만들기 시작 →'}</button>
         <span className="hint">
           <a href="/me" className="linkBtn">내 정보·탈퇴</a> · <button type="button" className="linkBtn" onClick={logout}>로그아웃</button>
           {me.admin && <> · <a href="/admin" className="linkBtn">관리자 화면</a></>}

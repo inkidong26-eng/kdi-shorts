@@ -2,6 +2,7 @@
 // Request: { text, voice: one of VOICE_IDS (or legacy 'female'|'male'), sessionId } -> { ok, audio: base64 WAV }
 import { speak, geminiKey } from '../../../lib/gemini-tts';
 import { checkToken, sameCode } from '../../../lib/session-token';
+import { isAdminRequest } from '../../../lib/admin-req';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 const MAX_CHARS = 200;
@@ -24,7 +25,7 @@ export async function POST(req) {
   try { body = await req.json(); } catch { return Response.json({ ok: false, error: M.bad }, { status: 400 }); }
   const text = String(body.text || '').trim().slice(0, MAX_CHARS);
   if (!text) return Response.json({ ok: false, error: M.empty }, { status: 400 });
-  const teacher = !!process.env.INSTRUCTOR_CODE && sameCode(body.code, process.env.INSTRUCTOR_CODE);
+  const teacher = (!!process.env.INSTRUCTOR_CODE && sameCode(body.code, process.env.INSTRUCTOR_CODE)) || (await isAdminRequest(req));
   if (!teacher) {
     const c = checkToken(body.sessionId);
     if (!c.ok) return Response.json({ ok: false, error: c.why === 'missing' ? M.nosession : M.expired }, { status: 401 });

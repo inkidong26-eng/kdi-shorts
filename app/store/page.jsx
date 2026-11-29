@@ -10,7 +10,7 @@ import { plan, fmtSec, END_SEC } from '../../lib/plan';
 import GeminiHelper from './GeminiHelper';
 import LengthSlider from './LengthSlider';
 import IndustryPicker from './IndustryPicker';
-import { gemFor, voiceGender } from '../../lib/industries';
+import { gemFor, voiceGender, purposeOf, EVENT_LABELS as EL } from '../../lib/industries';
 import Icon from '../Icon';
 
 const ASPECT_NAME = { '9:16': '세로 9:16', '16:9': '가로 16:9' };
@@ -144,6 +144,7 @@ export default function Store() {
   const p = plan(s.length, media.map((m) => ({ kind: m.kind, dur: m.dur })));
   const set = (patch) => { const n = { ...s, ...patch }; setS(n); save(patch); };
   const setStore = (k, v) => set({ store: { ...s.store, [k]: v } });
+  const ev = purposeOf(s.industry) !== 'shop';
   const saveText = () => {
     const v = (writing?.v || '').trim();
     if (!v) { setWriting(null); return; }
@@ -173,14 +174,15 @@ export default function Store() {
       <Steps now={2} />
       <div className="wrap">
         <section className="card" style={{ flex: '1 1 380px' }}>
-          <div className="cardHead"><h2><span className="num">1</span>우리 가게</h2><small>엔딩 카드와 자막에 쓰여요</small></div>
+          <div className="cardHead"><h2><span className="num">1</span>{ev ? '행사 정보' : '우리 가게'}</h2><small>엔딩 카드와 자막에 쓰여요</small></div>
           <div className="grid2">
-            <label>상호<input type="text" value={s.store.name} onChange={(e) => setStore('name', e.target.value)} /></label>
-            <label>전화번호<input type="text" value={s.store.phone} onChange={(e) => setStore('phone', e.target.value)} placeholder="010-0000-0000" /></label>
+            <label>{ev ? EL.name : '상호'}<input type="text" value={s.store.name} onChange={(e) => setStore('name', e.target.value)} placeholder={ev ? EL.namePh : undefined} /></label>
+            <label>{ev ? EL.phone : '전화번호'}<input type="text" value={s.store.phone} onChange={(e) => setStore('phone', e.target.value)} placeholder="010-0000-0000" /></label>
           </div>
-          <label>주소 (선택)<input type="text" value={s.store.addr} onChange={(e) => setStore('addr', e.target.value)} placeholder="예: 전북 남원시" /></label>
-          <label>우리 가게 자랑 한 줄<input type="text" value={s.store.line} onChange={(e) => setStore('line', e.target.value)} placeholder="예: 남원 지리산 허브로 직접 만든 보습크림" /></label>
-          <span className="lab">업종</span>
+          <label>{ev ? EL.addr : '주소 (선택)'}<input type="text" value={s.store.addr} onChange={(e) => setStore('addr', e.target.value)} placeholder={ev ? EL.addrPh : '예: 전북 남원시'} /></label>
+          <label>{ev ? EL.line : '우리 가게 자랑 한 줄'}<input type="text" value={s.store.line} onChange={(e) => setStore('line', e.target.value)} placeholder={ev ? EL.linePh : '예: 남원 지리산 허브로 직접 만든 보습크림'} /></label>
+          {ev && <p className="hint">🔒 이름·사진·장소가 들어가요. 단체방이나 SNS에 올리기 전에 공개해도 되는지 꼭 확인해 주세요.</p>}
+          <span className="lab">업종·용도 <small style={{ fontWeight: 400 }}>(청첩장·잔치 같은 행사는 🎉 행사·초대)</small></span>
           <IndustryPicker value={s.industry} custom={s.industryText || ''} onPick={(patch) => set(patch)} />
           <LengthSlider value={s.length} order={media.map((m) => ({ kind: m.kind, dur: m.dur }))} onChange={(v) => set({ length: v })} />
           <div className="grid2">

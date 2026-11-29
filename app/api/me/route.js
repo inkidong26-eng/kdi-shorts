@@ -8,7 +8,9 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export async function GET(req) {
   const w = await who(req);
   if (!w.enabled) return json(200, { enabled: false });
-  const base = { enabled: true, providers: providers(), legacyCode: process.env.LEGACY_CODE_ENTRY !== '0' };
+  // 회원 기능이 켜지면 수업 코드 입장은 닫음 (비상시 LEGACY_CODE_ENTRY=1 로 다시 열 수 있음)
+  const contact = String(process.env.ADMIN_EMAILS || '').split(/[,\s]+/).filter(Boolean)[0] || '';
+  const base = { enabled: true, providers: providers(), legacyCode: process.env.LEGACY_CODE_ENTRY === '1', contact };
   if (!w.user) return json(200, { ...base, loggedIn: false });
   let q = null;
   try { if (w.profile) q = await quota(w.user.id); } catch { q = null; }
