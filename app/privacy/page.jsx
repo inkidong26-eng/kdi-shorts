@@ -5,7 +5,7 @@ export const metadata = { title: 'KDI SHORTS · 개인정보처리방침' };
 export default function Privacy() {
   return (
     <>
-      <Steps now={0} />
+      <Steps now={0} back={{ href: '/', label: '← 처음으로' }} />
       <div className="page">
         <h1>개인정보처리방침</h1>
         <p className="hint">시행일: 2026년 12월 1일 (초안)</p>

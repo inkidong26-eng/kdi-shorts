@@ -152,7 +152,13 @@ export default function Store() {
   const texts = s.texts || [];
   const saving = busy || saved === 'saving';
   const saveBad = saved && saved !== 'saving' && !saved.ok && media.length > 0;
-  const ready = (media.length > 0 || texts.length > 0) && !saving && !saveBad;
+  // 만들 것(goal): video 영상 · poster 포스터 한 장 · letter 초대의 글만 — 첫 화면 카드에서 고름
+  const goal = ['poster', 'letter'].includes(s.goal) ? s.goal : 'video';
+  const has = goal === 'letter' ? !!s.store.name.trim() : goal === 'poster' ? (media.length > 0 || texts.length > 0 || !!s.store.name.trim()) : (media.length > 0 || texts.length > 0);
+  const ready = has && !saving && !saveBad;
+  const goHref = goal === 'video' ? '/lab.html' : `/lab.html?goal=${goal}`;
+  const goText = goal === 'letter' ? '이 정보로 초대의 글 쓰기' : goal === 'poster' ? '이 재료로 포스터 만들기' : '이 재료로 쇼츠 만들기';
+  const needMsg = goal === 'letter' ? '주인공·행사 이름을 먼저 적어 주세요.' : goal === 'poster' ? '사진이나 이름을 하나 이상 넣어 주세요.' : '사진 1장이나 글 1줄 이상 넣어 주세요.';
   const p = plan(s.length, media.map((m) => ({ kind: m.kind, dur: m.dur })));
   const set = (patch) => { const n = { ...s, ...patch }; setS(n); save(patch); };
   const setStore = (k, v) => set({ store: { ...s.store, [k]: v } });
@@ -183,7 +189,13 @@ export default function Store() {
 
   return (
     <>
-      <Steps now={2} />
+      <Steps now={2} back={{ href: '/', label: '← 이전' }} tag={goal === 'letter' ? '초대의 글 쓰기' : goal === 'poster' ? '포스터 한 장 만들기' : undefined} />
+      <div className="goalBar" role="group" aria-label="만들 것 바꾸기">
+        <span>지금 만드는 것</span>
+        {[['video', '🎬 영상'], ['poster', '📄 포스터'], ['letter', '💌 초대의 글']].map(([g, l]) => (
+          <button key={g} type="button" className={'pill' + (goal === g ? ' on' : '')} aria-pressed={goal === g} onClick={() => set({ goal: g })}>{l}</button>
+        ))}
+      </div>
       <div className="wrap">
         <section className="card" style={{ flex: '1 1 380px' }}>
           <div className="cardHead"><h2><span className="num">1</span>{ev ? '행사 정보' : '우리 가게'}</h2><small>엔딩 카드와 자막에 쓰여요</small></div>
@@ -196,14 +208,16 @@ export default function Store() {
           {ev && <p className="hint">🔒 이름·사진·장소가 들어가요. 단체방이나 SNS에 올리기 전에 공개해도 되는지 꼭 확인해 주세요.</p>}
           <span className="lab">업종·용도 <small style={{ fontWeight: 400 }}>(청첩장·잔치 같은 행사는 🎉 행사·초대)</small></span>
           <IndustryPicker value={s.industry} custom={s.industryText || ''} onPick={(patch) => set(patch)} />
+          {goal === 'video' && <>
           <LengthSlider value={s.length} order={media.map((m) => ({ kind: m.kind, dur: m.dur }))} onChange={(v) => set({ length: v })} />
           <div className="grid2">
             <div><span className="lab">화면 비율</span><Pills items={ASPECTS} value={s.aspect} k="aspect" /></div>
             <div><span className="lab">목소리</span><Pills items={VOICES} value={voiceGender(s.voice)} k="voice" /></div>
           </div>
+          </>}
         </section>
-        <section className="card" style={{ flex: '1.25 1 460px' }}>
-          <div className="cardHead"><h2><span className="num">2</span>쇼츠 재료 넣기</h2><small>가진 것을 아무거나 넣으세요</small></div>
+        {goal !== 'letter' && <section className="card" style={{ flex: '1.25 1 460px' }}>
+          <div className="cardHead"><h2><span className="num">2</span>{goal === 'poster' ? '포스터 재료 넣기' : '쇼츠 재료 넣기'}</h2><small>가진 것을 아무거나 넣으세요</small></div>
           <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { addPhotos(e.target.files); e.target.value = ''; }} />
           <input ref={videoRef} type="file" accept="video/*,.mp4,.mov,.m4v,.webm" multiple hidden onChange={(e) => { addVideos(e.target.files); e.target.value = ''; }} />
           <div className="srcTiles" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); addDropped(e.dataTransfer.files); }}>
@@ -274,6 +288,7 @@ export default function Store() {
             ))}
           </div>
           <p className="hint">사진·영상은 이 기기 안에서만 쓰이고 서버로 보내지 않아요. 아래 '작업 끝내기'를 누르면 모두 지워져요.</p>
+          {goal === 'video' && <>
           <span className="lab">어떻게 만들까요?</span>
           <div className="grid2">
             {MODES.map(([v, t, d]) => (
@@ -290,16 +305,23 @@ export default function Store() {
             {p.short && <p className="warn">영상이 짧아서 고른 길이({fmtSec(s.length)})보다 짧은 {fmtSec(p.total)}로 만들어요. 사진을 넣으면 길이를 채워요.</p>}
             {p.trimmed && <p className="warn">길이에 맞추려고 영상 앞부분만 써요.</p>}
           </div>
+          </>}
           {(saving || media.length > 0) && (saving
             ? <p className="hint" role="status" style={{ textAlign: 'center', margin: 0 }}>📷 사진·영상을 이 폰에 저장하는 중이에요. 잠깐만 기다려 주세요…</p>
             : saveBad
               ? <p className="err" role="alert">이 브라우저에서는 사진을 다음 화면으로 넘기지 못했어요 ({saved.saved}/{saved.want}). 사파리 일반 창(개인정보 보호 모드 아님)이나 크롬으로 열어서 다시 넣어 주세요.</p>
               : saved && saved.ok && <p className="ok" role="status" style={{ textAlign: 'center', margin: 0 }}>✓ {[photos.length && `사진 ${photos.length}장`, videos.length && `영상 ${videos.length}개`].filter(Boolean).join(' · ')} 저장됐어요. 다음 화면으로 그대로 넘어가요.</p>)}
-          <a className="btn main" href="/lab.html" aria-disabled={!ready} style={ready ? undefined : { opacity: 0.45, cursor: 'default' }} onClick={(e) => { if (!ready) { e.preventDefault(); setMsg(saving ? '사진을 저장하는 중이에요. "저장됐어요"가 나온 뒤 눌러 주세요.' : saveBad ? '사진이 저장되지 않았어요. 위 안내대로 다른 브라우저로 열어 주세요.' : '사진 1장이나 글 1줄 이상 넣어 주세요.'); } }}>{saving ? '📷 사진 넣는 중… 잠깐만요' : <>이 재료로 쇼츠 만들기 <Icon name="arrow" size={20} /></>}</a>
+          <a className="btn main" href={goHref} aria-disabled={!ready} style={ready ? undefined : { opacity: 0.45, cursor: 'default' }} onClick={(e) => { if (!ready) { e.preventDefault(); setMsg(saving ? '사진을 저장하는 중이에요. "저장됐어요"가 나온 뒤 눌러 주세요.' : saveBad ? '사진이 저장되지 않았어요. 위 안내대로 다른 브라우저로 열어 주세요.' : needMsg); } }}>{saving ? '📷 사진 넣는 중… 잠깐만요' : <>{goText} <Icon name="arrow" size={20} /></>}</a>
           <div className="footRow">
-            <span><button type="button" className="textLink" onClick={() => router.push('/')}>← 이전</button> · <button type="button" className="textLink warnc" onClick={() => { clear(); router.replace('/'); }}>작업 끝내기 · 내 정보 지우기</button></span>
+            <span><button type="button" className="textLink warnc" onClick={() => { clear(); router.replace('/'); }}>작업 끝내기 · 내 정보 지우기</button></span>
           </div>
-        </section>
+        </section>}
+        {goal === 'letter' && <section className="card" style={{ flex: '1 1 380px' }}>
+          <div className="cardHead"><h2><span className="num">2</span>초대의 글 쓰기</h2><small>사진 없이 글만 만들어요</small></div>
+          <p className="hint">주인공·행사 이름과 날짜·장소만 적으면 돼요. 다음 화면에서 느낌·계절을 고르면 AI가 글 3개를 써 줘요.</p>
+          {msg && <p className="err" role="alert">{msg}</p>}
+          <a className="btn main" href={goHref} aria-disabled={!ready} style={ready ? undefined : { opacity: 0.45, cursor: 'default' }} onClick={(e) => { if (!ready) { e.preventDefault(); setMsg(needMsg); } }}>{goText} <Icon name="arrow" size={20} /></a>
+        </section>}
       </div>
     </>
   );

@@ -35,7 +35,7 @@ export default function Admin() {
 
   return (
     <>
-      <Steps now={1} />
+      <Steps now={1} back={{ href: '/', label: '← 처음으로' }} />
       <div className="page" style={{ maxWidth: 1000 }}>
         <h1>관리자 화면</h1>
         {err && <p className="err" role="alert">{err} {/로그인/.test(err) && <a href="/" className="linkBtn">처음 화면에서 로그인</a>}</p>}
