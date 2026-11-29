@@ -319,6 +319,8 @@ textarea{border-color:var(--line2)}
         <b class="t">🎶 수노(Suno)로 배경음 만들기</b>
         <p class="hint" style="margin:0" id="sunoInfo"></p>
         <textarea id="sunoText" rows="5" aria-label="수노 스타일 프롬프트"></textarea>
+        <p class="hint" id="sunoKo" style="margin:0;color:var(--ind);font-weight:700"></p>
+        <button type="button" class="btn" id="sunoReset" hidden style="min-height:44px">↺ 새 추천 글로 바꾸기 (분위기·길이가 바뀌었어요)</button>
         <div class="row"><button class="btn" id="sunoGo" style="flex:1;background:#5B3CC4;color:#fff;border:0;font-weight:900">📋 복사하고 Suno 열기 ↗</button></div>
         <ol class="hint" style="margin:0;padding-left:18px">
           <li>수노에서 <b>Instrumental(연주곡)</b>을 켜고, Style 칸에 붙여 넣고 만들기</li>
@@ -387,11 +389,36 @@ textarea{border-color:var(--line2)}
         <span class="hint" style="margin:0">추천 3가지 — 눌러서 고르세요</span>
         <div class="row" id="posterThumbs" style="gap:8px;flex-wrap:nowrap"></div>
         <img id="posterImg" alt="고른 포스터 크게 보기" style="width:100%;max-width:440px;align-self:center;border:1px solid var(--line);border-radius:10px;box-shadow:var(--sh)">
+        <div id="premOpts" hidden style="display:flex;flex-direction:column;gap:10px">
+          <div class="row" id="pTheme"><span class="hint" style="width:44px">색</span><button class="pill" data-v="gold">👑 골드 프리미엄</button><button class="pill" data-v="navy">🌙 네이비 골드</button><button class="pill" data-v="cream">🌸 크림 플라워</button><button class="pill" data-v="green">🌿 그린 프레시</button></div>
+          <div class="row" id="pBg"><span class="hint" style="width:44px">바탕</span><button class="pill" data-v="color">🎨 기본 색</button><button class="pill" data-v="photo">📷 내 사진</button><button class="pill" data-v="ai">✨ AI 배경</button></div>
+          <div id="bgPhotoBox" hidden class="row" style="align-items:center"><span class="hint" id="bgPhotoInfo" style="margin:0"></span><button class="btn" id="bgPhotoNext" style="min-height:44px">다음 사진으로 →</button></div>
+          <div id="bgAiBox" hidden style="display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#FBF9FF">
+            <b>✨ AI 배경 그리기 <small class="hint">(무료 · 내 구글 계정)</small></b>
+            <span class="hint" style="margin:0">① 장면 고르기</span>
+            <div class="row" id="bgScenes"></div>
+            <label class="hint" style="margin:0">원하는 장면을 직접 적어도 돼요 (선택)<input id="bgCustom" maxlength="120" placeholder="예: 노을 지는 창가, 노트북과 커피잔" style="width:100%;height:44px;border:1px solid var(--line2);border-radius:10px;padding:0 10px;font:inherit;font-size:16px"></label>
+            <span class="hint" style="margin:0">② 그림 부탁 글 (자동으로 써져요 · 고쳐도 돼요)</span>
+            <textarea id="bgPrompt" rows="5" aria-label="AI 그림 부탁 글" style="border:1px solid var(--line2);border-radius:10px;padding:8px 10px;font:inherit;font-size:15px"></textarea>
+            <div class="row"><button class="btn" id="bgFlow" style="flex:1;min-height:50px;font-weight:900">🍌 복사하고 Flow 열기 ↗</button><button class="btn" id="bgGem" style="flex:1;min-height:50px;font-weight:900">✨ 복사하고 제미나이 열기 ↗</button></div>
+            <p class="hint" id="bgAiMsg" role="status" style="margin:0"></p>
+            <ol class="hint" style="margin:0;padding-left:18px"><li>열린 곳에 붙여 넣고 그리기 (Flow는 나노바나나, 하루 무료 사용량 안에서)</li><li>마음에 드는 그림을 <b>복사</b>하거나 <b>사진첩에 저장</b></li><li>이 화면으로 돌아와 아래 버튼 누르기</li></ol>
+            <div class="row"><button class="btn main" id="bgPaste" style="flex:1;min-height:50px">📋 그린 그림 붙여넣기</button><button class="btn" id="bgFileBtn" style="flex:1;min-height:50px">📷 사진첩에서 넣기</button></div>
+            <input type="file" id="bgFile" accept="image/*" hidden>
+            <p class="hint" style="margin:0">각자 자기 구글 계정으로 그려서 비용이 들지 않아요. 넣은 그림은 이 폰에만 저장돼요. Flow가 안 열리면(아이폰 사파리 등) 제미나이를 써 주세요.</p>
+          </div>
+          <details id="ptBox"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">✏️ 포스터 글 고치기</summary>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
+              <button class="btn" id="ptAi" style="min-height:48px">✨ AI로 글 채우기</button><p class="hint" id="ptMsg" role="status" style="margin:0"></p>
+              <div id="ptFields" style="display:grid;grid-template-columns:1fr;gap:6px"></div>
+            </div>
+          </details>
+        </div>
         <details id="posterMore"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">🎨 더 바꾸기 (틀·글씨·크기)</summary>
           <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
-            <div class="row" id="pTpl"><span class="hint" style="width:44px">틀</span><button class="pill" data-v="basic">기본 안내</button><button class="pill" data-v="invite">초대장</button><button class="pill" data-v="grid">메뉴판·격자</button></div>
+            <div class="row" id="pTpl"><span class="hint" style="width:44px">틀</span><button class="pill" data-v="premium">✨ 고급형</button><button class="pill" data-v="basic">기본 안내</button><button class="pill" data-v="invite">초대장</button><button class="pill" data-v="grid">메뉴판·격자</button></div>
             <div class="row" id="pFont"><span class="hint" style="width:44px">글씨</span><button class="pill" data-v="sans">고딕 (또렷)</button><button class="pill" data-v="serif">명조 (단정)</button></div>
-            <div class="row" id="pSize"><span class="hint" style="width:44px">크기</span><button class="pill" data-v="a4">A4 (인쇄)</button><button class="pill" data-v="square">정사각형 (인스타·카톡)</button></div>
+            <div class="row" id="pSize"><span class="hint" style="width:44px">크기</span><button class="pill" data-v="a4">A4 (인쇄)</button><button class="pill" data-v="story">세로 9:16 (카톡·인스타)</button><button class="pill" data-v="square">정사각형</button></div>
           </div>
         </details>
         <div class="checkBox" id="checkPoster"></div>
@@ -846,7 +873,7 @@ $('photoBtn').onclick=()=>$('photos').click();$('logoBtn').onclick=()=>$('logo')
 $('logo').onchange=async(e)=>{stop();S.logo=e.target.files[0]?await loadImg(e.target.files[0]):null;rebuild();};
 ['sName','sPhone','sAddr','sLine'].forEach(id=>$(id).addEventListener('input',()=>apply(false)));
 $('script').addEventListener('input',()=>{saveScript();apply(S.narrOn&&!S.playing);});
-$('capEx').onclick=fillExample;$('posterGo').onclick=makePoster;posterOpt('pTpl','tpl');posterOpt('pFont','font');posterOpt('pSize','size');$('posterPdf').onclick=()=>savePoster('pdf');$('posterPng').onclick=()=>savePoster('png');$('aiWrite').onclick=aiWrite;$('capUser').onclick=()=>fillBlanks(USER,'앞 화면 글');
+$('capEx').onclick=fillExample;$('posterGo').onclick=makePoster;initPremium();posterOpt('pTpl','tpl');posterOpt('pFont','font');posterOpt('pSize','size');$('posterPdf').onclick=()=>savePoster('pdf');$('posterPng').onclick=()=>savePoster('png');$('aiWrite').onclick=aiWrite;$('capUser').onclick=()=>fillBlanks(USER,'앞 화면 글');
 ['click','keyup'].forEach(ev=>$('script').addEventListener(ev,jumpToLine));
 // 고른 소리 파일 빼기
 // 배경음: 직접 고른 파일 > 공유로 받은 파일 > 분위기별 기본 배경음
@@ -868,13 +895,37 @@ $('bgmStart').onchange=()=>{S.bgmStart=+$('bgmStart').value||0;apply(true);};
 $('bgmPick').onclick=()=>$('bgm').click();
 // 수노 도우미: 업종·분위기·길이로 스타일 문구 자동 작성 → 복사하고 열기 → 돌아오면 넣기 안내
 const SUNO_MOOD={calm:'calm, gentle, soft piano, peaceful',lively:'upbeat, bright, cheerful acoustic pop, light claps',luxe:'elegant, luxurious, slow, soft strings and piano',cute:'cute, playful, bouncy, ukulele and glockenspiel',trendy:'trendy, modern, chill lo-fi hip-hop beat',warm:'warm, cozy, heartfelt, acoustic guitar'};
+const SUNO_MOOD_KO={calm:'차분한 피아노',lively:'밝고 경쾌한 연주',luxe:'우아한 현악·피아노',cute:'귀엽고 통통 튀는 연주',trendy:'요즘 감성 로파이',warm:'따뜻한 기타'};
 const SUNO_IND={food:'cozy neighborhood restaurant, warm kitchen',cosmetics:'natural handmade cosmetics, clean and fresh',farm:'countryside farm, fresh morning'};
 const IND_KO={food:'음식',cosmetics:'화장품·공방',farm:'농산물'};
-let sunoEdited=false;
+// 수노 글 만들기: 목적(조문·행사·가게)이 먼저, 겹치는 말은 한 번만
+function sunoBuild({mood,sunoInd,purpose,sec,indKo}){
+  const mem=purpose==='memorial',ev=purpose==='event';
+  const parts=['instrumental','no vocals'];
+  if(mem)parts.push('very calm','quiet solo piano','respectful','slow');   // 조문: 고른 분위기와 상관없이 조용하게
+  else if(ev){parts.push(...String(sunoInd||'').split(','));parts.push(...String(SUNO_MOOD[mood]||SUNO_MOOD.warm).split(','));}
+  else{parts.push(...String(SUNO_MOOD[mood]||SUNO_MOOD.calm).split(','));parts.push(...String(sunoInd||'').split(','));}
+  if(mem)parts.push(`background music for a ${sec}-second condolence thank-you video`,'very soft','no drums','no build-up','not cheerful');
+  else if(ev)parts.push(`background music for a ${sec}-second invitation video`,'warm and celebratory','gentle start','not like an advertisement');
+  else parts.push(`background music for a ${sec}-second short promo video`,'catchy intro');
+  // 다듬기: 빈 말·같은 말 빼고, 다른 말 안에 들어 있는 짧은 말도 뺌 (calm ⊂ very calm)
+  let w=parts.map(x=>x.trim().toLowerCase()).filter(Boolean);w=w.filter((x,i)=>w.indexOf(x)===i);
+  w=w.filter(x=>!w.some(y=>y!==x&&(' '+y+' ').includes(' '+x+' ')));
+  if(mem)w=w.filter(x=>!/upbeat|bright|cheerful acoustic|claps|bouncy|playful|hip-hop|energetic|fun|festive|dance/.test(x));
+  const ko=['가사 없는 연주곡',mem?'아주 조용한 피아노':(SUNO_MOOD_KO[mood]||'차분한 피아노'),indKo?`${indKo} 분위기`:'',mem?`조문 감사 영상용 ${sec}초`:ev?`초대 영상용 ${sec}초`:`가게 홍보 영상용 ${sec}초`,mem?'밝거나 신나지 않게':ev?'따뜻하고 경사스럽게, 광고처럼 말고':'첫 부분이 귀에 쏙'].filter(Boolean).join(' · ');
+  return {text:w.join(', '),ko};}
+window.__sunoBuild=sunoBuild; // 점검용
+let sunoAuto='';
 function showSuno(){const ind=S.industry in SUNO_IND?S.industry:'cosmetics';const sec=Math.round(DR?DR.total:S.len);
-  $('sunoInfo').textContent=`분위기: ${MOODNAME[S.mood]||'차분한 피아노'} · 업종: ${S.indKo||IND_KO[ind]} · 길이 약 ${sec}초 · 가사 없는 연주곡 (영어가 수노에서 더 잘 통해요 · 고쳐 써도 돼요)`;
-  if(!sunoEdited)$('sunoText').value=`instrumental, no vocals, ${SUNO_MOOD[S.mood]||SUNO_MOOD.calm}, ${S.sunoInd||SUNO_IND[ind]}, ${S.purpose==='memorial'?`quiet background music for a ${sec}-second condolence thank-you video, very soft, no drums, no build-up, not cheerful`:S.purpose==='event'?`background music for a ${sec}-second invitation video, warm and celebratory, gentle start, not like an advertisement`:`background music for a ${sec}-second short promo video, catchy intro`}`;}
-$('sunoText').addEventListener('input',()=>{sunoEdited=true;});
+  const mood=S.purpose==='memorial'?'calm':S.mood;
+  $('sunoInfo').textContent=`분위기: ${S.purpose==='memorial'?'아주 조용한 피아노 (조문은 고정)':(MOODNAME[S.mood]||'차분한 피아노')} · 업종: ${S.indKo||IND_KO[ind]} · 길이 약 ${sec}초 · 가사 없는 연주곡 (영어가 수노에서 더 잘 통해요 · 고쳐 써도 돼요)`;
+  const b=sunoBuild({mood,sunoInd:S.sunoInd||SUNO_IND[ind],purpose:S.purpose,sec,indKo:S.indKo||IND_KO[ind]});
+  const t=$('sunoText');const edited=t.value&&t.value!==sunoAuto;
+  if(!edited){t.value=b.text;}
+  sunoAuto=edited?sunoAuto:b.text;S.sunoNext=b.text;
+  $('sunoKo').textContent='이 글 뜻: '+b.ko;
+  $('sunoReset').hidden=!(edited&&b.text!==t.value);}
+$('sunoReset').onclick=()=>{$('sunoText').value=S.sunoNext||'';sunoAuto=S.sunoNext||'';$('sunoReset').hidden=true;};
 $('sunoGo').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($('sunoText').value);ok=true;}catch(e){}
   try{sessionStorage.setItem('kdi-suno-at',String(Date.now()));}catch(e){}S.sunoAt=Date.now();
   window.open('https://suno.com/create','_blank','noopener');
@@ -968,9 +1019,79 @@ function posterRecs(nPhotos){const ev=S.purpose==='event'||S.purpose==='memorial
     :nPhotos>=3?[{tpl:'grid',font:'sans'},{tpl:'basic',font:'sans'},{tpl:'invite',font:'serif'}]
     :[{tpl:'basic',font:'sans'},{tpl:'invite',font:'serif'},{tpl:'grid',font:'sans'}];
   if(S.purpose==='memorial')r=[{tpl:'invite',font:'serif'},{tpl:'basic',font:'serif'},{tpl:'basic',font:'sans'}];
-  const p=posterPref();if(p&&p.tpl){r=[{tpl:p.tpl,font:p.font||'sans'},...r.filter(x=>!(x.tpl===p.tpl&&x.font===(p.font||'sans')))].slice(0,3);}
-  return r.map(x=>({...x,size:sq}));}
+  // 고급형을 맨 앞에 2가지 (업종에 맞는 색) + 기존 틀 1가지
+  const th=S.purpose==='memorial'?['gold','gold']:S.purpose==='event'?(S.mood==='cute'||S.mood==='luxe'?['cream','gold']:['gold','cream']):(S.mood==='calm'||S.mood==='trendy'?['navy','green']:['green','navy']);
+  r=[{tpl:'premium',font:'sans',theme:th[0]},...(S.purpose==='memorial'?[]:[{tpl:'premium',font:'sans',theme:th[1]}]),...r].slice(0,3);
+  const p=posterPref();if(p&&p.tpl){const k=x=>x.tpl+'|'+(x.font||'sans')+'|'+(x.theme||'');r=[{tpl:p.tpl,font:p.font||'sans',theme:p.theme},...r.filter(x=>k(x)!==k({tpl:p.tpl,font:p.font||'sans',theme:p.theme}))].slice(0,3);}
+  const sz=(posterPref()||{}).size||'story';
+  return r.map(x=>({...x,size:x.tpl==='premium'?sz:(sz==='story'?'a4':sz)}));}
 function posterName(){const d=new Date();const z=(x)=>String(x).padStart(2,'0');return 'KDI_poster_'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'_'+z(d.getHours())+z(d.getMinutes());}
+// ===== 고급형 포스터: 글 칸 · 바탕(색·내 사진·AI 배경) =====
+const PT_KEY='kdi-poster-pt',PT_F=[['badge','맨 위 꼬리표','예: 원데이 특강'],['title','큰 제목','예: 행복과 성취의'],['hl','크게 강조할 말','예: 동행'],['sub','부제','예: 인생 2막 설계'],['date','날짜','예: 2026. 12. 1. (화)'],['time','시간','예: 14:00–17:00'],['place','장소','예: 성정우체국 3층'],['items','준비물·추가 안내','예: 준비물: 노트북'],['n1','오른쪽 안내 (큰 글)','예: 10분 전 입실'],['n1s','오른쪽 안내 (작은 글)','예: 14시 정각에 시작'],['n2','오른쪽 두 번째 안내','예: 처음 오셔도 좋아요'],['cta','아래 띠 문구','예: 교육을 신청해 주세요'],['foot','맨 아래 한 줄','예: 많은 참여 바랍니다'],['logo','맨 위 이름','예: Life Re:Design']];
+const PB={mode:'color',idx:0,ai:null,scene:'',scenes:null};
+function ptLoad(){try{return JSON.parse(localStorage.getItem(PT_KEY)||'null');}catch(e){return null;}}
+function ptSave(){try{localStorage.setItem(PT_KEY,JSON.stringify(S.pt||{}));}catch(e){}}
+// 처음 글: 2번 칸 정보와 자막으로 대강 채움 (AI로 다시 채울 수 있음)
+function ptAuto(){const name=$('sName').value.trim(),addr=$('sAddr').value.trim(),line=$('sLine').value.trim(),phone=$('sPhone').value.trim(),caps=lines();
+  const ev=S.purpose==='event',mem=S.purpose==='memorial';
+  // 이름을 '제목 + 크게 강조할 말'로 나눔: 어머니 칠순 잔치 → 어머니 칠순 / 잔치
+  const ws=name.split(/\s+/).filter(Boolean);let title='',hl='';
+  if(ws.length>1&&ws[ws.length-1].length<=4){hl=ws.pop();title=ws.join(' ');}else if(name.length<=6)hl=name;else title=name;
+  return {badge:mem?'감사 인사':ev?'초대합니다':(S.indKo||'').replace(/^\S+\s/,'').slice(0,10),title:title.slice(0,14),hl,sub:(caps[0]||line).slice(0,16),date:'',time:'',place:addr.slice(0,30),items:'',
+    n1:'',n1s:'',n2:ev?'귀한 걸음 기다릴게요':mem?'':(caps[1]||'').slice(0,26),cta:mem?'찾아 주시고 위로해 주셔서 깊이 감사드립니다':ev?'귀한 걸음 하시어 자리를 빛내 주세요':`${name} 으로 놀러 오세요`.slice(0,40),foot:phone,logo:''};}
+function ptFields(){const box=$('ptFields');box.innerHTML='';
+  for(const [k,l,ph] of PT_F){const lab=document.createElement('label');lab.className='hint';lab.style.margin='0';lab.textContent=l;
+    const i=document.createElement('input');i.value=(S.pt||{})[k]||'';i.placeholder=ph;i.maxLength=40;i.style.cssText='width:100%;height:44px;border:1px solid var(--line2);border-radius:10px;padding:0 10px;font:inherit;font-size:16px;color:var(--ink)';
+    let tm;i.oninput=()=>{S.pt={...S.pt,[k]:i.value};ptSave();clearTimeout(tm);tm=setTimeout(()=>S.ps&&pickPoster(S.ps,false),400);};lab.appendChild(i);box.appendChild(lab);}}
+async function ptAi(){const m=$('ptMsg');const name=$('sName').value.trim();if(!name){m.innerHTML='<span class="err">가게(주인공·행사) 이름을 먼저 적어 주세요. (2번 칸)</span>';return;}
+  const b=$('ptAi');b.disabled=true;m.textContent='✍ 포스터 글을 쓰고 있어요… (10초쯤)';
+  let sid='';try{sid=(JSON.parse(localStorage.getItem('kdi-shorts.v1')||'{}')||{}).sessionId||'';}catch(e){}
+  try{const r=await fetch('/api/poster-text',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:sid,code:S.teacher||undefined,kind:S.indKo||'',purpose:S.purpose||'shop',
+      name,addr:$('sAddr').value,phone:$('sPhone').value,line:$('sLine').value,caps:lines().slice(0,6)})});
+    const j=await r.json().catch(()=>({}));if(!j.ok){m.innerHTML='<span class="err">'+(j.error||'글을 쓰지 못했어요.')+'</span>';return;}
+    S.pt={...j.pt,logo:(S.pt||{}).logo||''};ptSave();ptFields();await pickPoster(S.ps,false);
+    m.textContent='✓ 채웠어요. 날짜·장소는 꼭 확인해 주세요.'+(j.flagged&&j.flagged.length?' (쓰면 안 되는 표현이 있던 칸은 비워 뒀어요)':'');
+  }catch(e){m.innerHTML='<span class="err">인터넷 연결을 확인하고 다시 눌러 주세요.</span>';}finally{b.disabled=false;}}
+function bgUi(){const prem=S.ps&&S.ps.tpl==='premium';$('premOpts').hidden=!prem;$('premOpts').style.display=prem?'flex':'none';if(!prem)return;
+  document.querySelectorAll('#pTheme .pill').forEach(x=>x.classList.toggle('on',x.dataset.v===(S.ps.theme||'gold')));
+  $('pTheme').style.display=S.purpose==='memorial'?'none':'';
+  document.querySelectorAll('#pBg .pill').forEach(x=>x.classList.toggle('on',x.dataset.v===PB.mode));
+  const ph=photosOf();$('bgPhotoBox').hidden=PB.mode!=='photo';$('bgPhotoBox').style.display=PB.mode==='photo'?'flex':'none';
+  $('bgPhotoInfo').textContent=ph.length?`사진 ${ph.length}장 중 ${PB.idx%ph.length+1}번째를 바탕으로 썼어요`:'넣은 사진이 없어요. 1번 칸에서 사진을 넣어 주세요.';$('bgPhotoNext').hidden=ph.length<2;
+  $('bgAiBox').hidden=PB.mode!=='ai';$('bgAiBox').style.display=PB.mode==='ai'?'flex':'none';}
+function bgImgNow(){if(PB.mode==='photo'){const ph=photosOf();return ph.length?ph[PB.idx%ph.length]:null;}if(PB.mode==='ai')return PB.ai;return null;}
+// AI 배경(무료): 장면 글을 만들어 복사 → 사용자가 Flow·제미나이에서 그림 → 붙여넣기·사진첩
+async function bgPromptLoad(){const m=$('bgAiMsg');
+  try{const q=new URLSearchParams({industry:S.industry||'',size:(S.ps||{}).size||'story',scene:PB.scene||'',custom:$('bgCustom').value});
+    const r=await fetch('/api/poster-bg?'+q);const j=await r.json();PB.scene=j.scene;
+    if(!PB.scenes){PB.scenes=j.scenes;$('bgScenes').innerHTML='';for(const [k,l] of j.scenes){const b=document.createElement('button');b.type='button';b.className='pill';b.dataset.k=k;b.textContent=l;
+      b.onclick=()=>{PB.scene=k;$('bgCustom').value='';PB.edited=false;bgPromptLoad();};$('bgScenes').appendChild(b);}}
+    document.querySelectorAll('#bgScenes .pill').forEach(x=>x.classList.toggle('on',x.dataset.k===PB.scene&&!$('bgCustom').value.trim()));
+    if(!PB.edited)$('bgPrompt').value=j.prompt;
+  }catch(e){m.innerHTML='<span class="err">인터넷 연결을 확인해 주세요.</span>';}}
+async function bgCopyOpen(url,name){const m=$('bgAiMsg');let ok=false;
+  try{await navigator.clipboard.writeText($('bgPrompt').value);ok=true;}catch(e){}
+  window.open(url,'_blank','noopener');
+  m.textContent=ok?`✓ 복사했어요. ${name} 입력칸에 붙여 넣고 그려 주세요.`:'복사가 안 됐어요. 위 글을 길게 눌러 복사해 주세요.';}
+async function bgUse(blob){const m=$('bgAiMsg');
+  try{const im=await loadImg(blob);PB.ai=im;await idbPut('posterBg',blob);PB.mode='ai';await pickPoster(S.ps,false);m.textContent='✓ 배경으로 넣었어요. 이 폰에만 저장돼요.';}
+  catch(e){m.innerHTML='<span class="err">그림을 열지 못했어요. 다른 그림으로 해 주세요. (아이폰 HEIC는 JPG로)</span>';}}
+async function bgPaste(){const m=$('bgAiMsg');
+  if(!navigator.clipboard||!navigator.clipboard.read){m.innerHTML='<span class="err">이 브라우저는 붙여넣기가 안 돼요. 그림을 사진첩에 저장한 뒤 📷 사진첩에서 넣기를 눌러 주세요.</span>';return;}
+  try{for(const it of await navigator.clipboard.read()){const t=it.types.find(x=>x.startsWith('image/'));if(t){await bgUse(await it.getType(t));return;}}
+    m.innerHTML='<span class="err">복사한 그림이 없어요. 그림을 길게 눌러(PC는 오른쪽 클릭) "이미지 복사"한 뒤 다시 눌러 주세요.</span>';}
+  catch(e){m.innerHTML='<span class="err">붙여넣기를 "허용"해 주세요. 안 되면 사진첩에 저장한 뒤 📷 사진첩에서 넣기를 눌러 주세요.</span>';}}
+function initPremium(){
+  document.querySelectorAll('#pTheme .pill').forEach(b=>b.onclick=()=>{if(S.ps)pickPoster({...S.ps,theme:b.dataset.v},true);});
+  document.querySelectorAll('#pBg .pill').forEach(b=>b.onclick=async()=>{PB.mode=b.dataset.v;try{localStorage.setItem('kdi-poster-bg',PB.mode);}catch(e){}
+    if(PB.mode==='ai'){if(!PB.ai){const bl=await idbGet('posterBg');if(bl instanceof Blob)try{PB.ai=await loadImg(bl);}catch(e){}}bgPromptLoad();}
+    bgUi();if(S.ps)pickPoster(S.ps,false);});
+  $('bgPhotoNext').onclick=()=>{PB.idx++;bgUi();pickPoster(S.ps,false);};
+  $('ptAi').onclick=ptAi;
+  $('bgFlow').onclick=()=>bgCopyOpen('https://labs.google/fx/tools/flow','Flow');$('bgGem').onclick=()=>bgCopyOpen('https://gemini.google.com/app','제미나이');
+  $('bgPaste').onclick=bgPaste;$('bgFileBtn').onclick=()=>$('bgFile').click();$('bgFile').onchange=async(e)=>{const f=e.target.files[0];e.target.value='';if(f)await bgUse(await shrinkImg(f));};
+  $('bgPrompt').addEventListener('input',()=>{PB.edited=true;});let ct;$('bgCustom').addEventListener('input',()=>{clearTimeout(ct);ct=setTimeout(()=>{PB.edited=false;bgPromptLoad();},500);});
+  try{const m=localStorage.getItem('kdi-poster-bg');if(m==='photo'||m==='color'||m==='ai')PB.mode=m;}catch(e){}}
 function posterData(){const caps=lines();const name=$('sName').value.trim();const title=caps[0]||name||'우리 가게';
   let pts=caps.slice(1).filter(x=>x!==title);if(pts.length>3)pts=[pts[0],pts[Math.floor(pts.length/2)],pts[pts.length-1]];
   const line=$('sLine').value.trim();if(!pts.length&&line)pts=[line];const ph=photosOf();
@@ -981,8 +1102,9 @@ async function drawPoster(ps,preview){if(ps.font==='serif')await KDIPoster.loadS
   let qr=null,linkText='';const L0=S.link||{};
   if(L0.url&&L0.mode==='qr'){try{await loadScriptOnce('/vendor/qrcode.js');qr=KDIPoster.qrCanvas(L0.url);}catch(e){}}
   if(L0.url&&L0.mode==='text')linkText=linkShort(L0.url);
-  return KDIPoster.draw({...PDATA,...ps,preview,qr,linkText});}
-async function pickPoster(ps,save){S.ps=ps;
+  const bgImg=ps.tpl==='premium'?bgImgNow():null;
+  return KDIPoster.draw({...PDATA,...ps,preview,qr,linkText,pt:S.pt||{},bgImg});}
+async function pickPoster(ps,save){const sizeChanged=S.ps&&S.ps.size!==ps.size;S.ps=ps;bgUi();if(sizeChanged&&PB.mode==='ai'&&PB.scenes&&!PB.edited)bgPromptLoad();
   document.querySelectorAll('#pTpl .pill').forEach(x=>x.classList.toggle('on',x.dataset.v===ps.tpl));
   document.querySelectorAll('#pFont .pill').forEach(x=>x.classList.toggle('on',x.dataset.v===ps.font));
   document.querySelectorAll('#pSize .pill').forEach(x=>x.classList.toggle('on',x.dataset.v===ps.size));
@@ -991,9 +1113,12 @@ async function pickPoster(ps,save){S.ps=ps;
   if(save)try{localStorage.setItem(PS_KEY,JSON.stringify(ps));}catch(e){}}
 async function makePoster(){const m=$('posterMsg');m.textContent='포스터를 그리고 있어요…';$('posterGo').disabled=true;
   try{try{await document.fonts.load('900 60px "Noto Sans KR"');await document.fonts.load('700 40px "Noto Sans KR"');}catch(e){}
-    PDATA=posterData();const recs=posterRecs(PDATA._real);const tb=$('posterThumbs');tb.innerHTML='';
+    PDATA=posterData();if(!S.pt)S.pt=ptLoad()||ptAuto();ptFields();
+    if(PB.mode==='ai'&&!PB.ai){const bl=await idbGet('posterBg');if(bl instanceof Blob)try{PB.ai=await loadImg(bl);}catch(e){}}
+    if(PB.mode==='ai')bgPromptLoad();
+    const recs=posterRecs(PDATA._real);const tb=$('posterThumbs');tb.innerHTML='';
     for(const ps of recs){const c=await drawPoster(ps,false);const b=document.createElement('button');b.type='button';b.dataset.k=JSON.stringify(ps);
-      b.setAttribute('aria-label',{basic:'기본 안내',invite:'초대장',grid:'메뉴판·격자'}[ps.tpl]+' 포스터 고르기');
+      b.setAttribute('aria-label',({premium:'고급형',basic:'기본 안내',invite:'초대장',grid:'메뉴판·격자'}[ps.tpl]||'')+' 포스터 고르기');
       const im=document.createElement('img');const t=document.createElement('canvas');t.width=240;t.height=Math.round(240*c.height/c.width);t.getContext('2d').drawImage(c,0,0,t.width,t.height);im.src=t.toDataURL('image/jpeg',0.7);
       b.appendChild(im);b.onclick=()=>pickPoster(ps,true);tb.appendChild(b);}
     await pickPoster(recs[0],false);$('posterBox').style.display='flex';renderCheck('checkPoster');
