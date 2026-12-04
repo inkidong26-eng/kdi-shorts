@@ -1,6 +1,7 @@
 // 관리자: GET 회원·추가 요청 목록 / POST { action: 'grant'|'reject'|'status', ... }
 import { who, json } from '../../../lib/guard';
-import { adminList, adminGrant, adminGrantClass, adminReject, adminStatus, cleanupOld } from '../../../lib/member';
+import { adminList, adminGrant, adminGrantClass, adminReject, adminStatus, cleanupOld, mailOf, MAX_PER_MONTH } from '../../../lib/member';
+import { sendNoticeMail } from '../../../lib/mail';
 export const runtime = 'nodejs';
 
 async function admin(req) {
@@ -23,9 +24,21 @@ export async function POST(req) {
   let b;
   try { b = await req.json(); } catch { return json(400, { ok: false, error: '요청을 읽지 못했어요.' }); }
   try {
-    if (b.action === 'grant') await adminGrant(String(b.userId), b.n || 3, w.user.email);
+    if (b.action === 'grant') {
+      const g = await adminGrant(String(b.userId), b.n || 3, w.user.email);
+      if (g.given > 0) {
+        const m = await mailOf(String(b.userId)).catch(() => null);
+        if (m && m.email) await sendNoticeMail(m.email, `${g.given}회가 추가됐어요`, [`${m.name || '회원'}님, 이번 달 영상 횟수가 ${g.given}회 추가됐어요.`, `지금 ${g.used} / ${g.limit}회 사용 중이에요. 바로 다시 만들 수 있어요.`]);
+        return json(200, { ok: true, given: g.given });
+      }
+      return json(200, { ok: true, given: 0, message: `이미 이번 달 최대 ${MAX_PER_MONTH}회예요. 더 줄 수 없어요.` });
+    }
     else if (b.action === 'grantClass') { const n = await adminGrantClass(b.classCode, b.n || 3, w.user.email); return json(200, { ok: true, n }); }
-    else if (b.action === 'reject') await adminReject(Number(b.requestId), w.user.email);
+    else if (b.action === 'reject') {
+      const uid = await adminReject(Number(b.requestId), w.user.email);
+      const m = uid ? await mailOf(uid).catch(() => null) : null;
+      if (m && m.email) await sendNoticeMail(m.email, '추가 요청 안내', [`${m.name || '회원'}님, 이번 달 추가 요청은 어려워요.`, '다음 달 1일에 기본 횟수로 다시 시작돼요. 궁금한 점은 강사님께 문의해 주세요.']);
+    }
     else if (b.action === 'status') await adminStatus(String(b.userId), b.status);
     else return json(400, { ok: false, error: '알 수 없는 요청이에요.' });
     return json(200, { ok: true });

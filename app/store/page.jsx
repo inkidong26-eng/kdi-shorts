@@ -148,6 +148,15 @@ export default function Store() {
     setS({ store: { name: cur.name || '', phone: '', addr: '', line: '' }, industry: 'cosmetics', length: 30, aspect: '9:16', voice: 'female', mode: 'detail', ...cur });
   }, [router]);
 
+  // 첫 화면 [사진으로 시작]·[글로 시작]에서 왔으면 그 칸을 바로 보여 줌
+  const [startHint, setStartHint] = useState('');
+  useEffect(() => {
+    let st = ''; try { st = new URLSearchParams(window.location.search).get('start') || ''; } catch { st = ''; }
+    if (st !== 'photo' && st !== 'text') return;
+    setStartHint(st);
+    if (st === 'text') setWriting({ i: -1, v: '' });
+    setTimeout(() => { try { document.querySelector('.srcTiles')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch { /* 무시 */ } }, 500);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!s) return null;
   const texts = s.texts || [];
   const saving = busy || saved === 'saving';
@@ -196,7 +205,7 @@ export default function Store() {
           <button key={g} type="button" className={'pill' + (goal === g ? ' on' : '')} aria-pressed={goal === g} onClick={() => set({ goal: g })}>{l}</button>
         ))}
       </div>
-      <div className="wrap">
+      <div className="wrap fsz">
         <section className="card" style={{ flex: '1 1 380px' }}>
           <div className="cardHead"><h2><span className="num">1</span>{ev ? '행사 정보' : '우리 가게'}</h2><small>엔딩 카드와 자막에 쓰여요</small></div>
           <div className="grid2">
@@ -222,13 +231,14 @@ export default function Store() {
           <input ref={videoRef} type="file" accept="video/*,.mp4,.mov,.m4v,.webm" multiple hidden onChange={(e) => { addVideos(e.target.files); e.target.value = ''; }} />
           <div className="srcTiles" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); addDropped(e.dataTransfer.files); }}>
             {tiles.map(([ic, t, sub, fn, off]) => (
-              <button key={t} type="button" className="srcTile" disabled={off} onClick={fn}>
+              <button key={t} type="button" className={'srcTile' + ((startHint === 'photo' && t === '사진') || (startHint === 'text' && t === '글') ? ' pulse' : '')} disabled={off} onClick={() => { setStartHint(''); fn(); }}>
                 <Icon name={ic} size={24} />
                 <b>{t}</b>
                 <span>{sub}</span>
               </button>
             ))}
           </div>
+          {startHint === 'photo' && <p className="ok" role="status" style={{ textAlign: 'center', margin: 0 }}>📷 위의 <b>사진</b> 칸을 눌러 사진을 골라 주세요</p>}
           <p className="hint" style={{ textAlign: 'center' }}>사진·영상은 이 칸으로 끌어다 놓아도 돼요 · 영상은 1개당 앞 {20}초까지 써요</p>
           <GeminiHelper industry={gemFor(s.industry).kind} defaultProduct={gemFor(s.industry).product} aspect={s.aspect} name={s.store.name}
             product={s.store.line || (texts[0] || '').split('\n')[0].slice(0, 40)} onPaste={pasteFromButton} />

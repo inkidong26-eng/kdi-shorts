@@ -1,6 +1,6 @@
 // 내 정보: GET 상태·남은 횟수 / POST 가입·이름 수정 / DELETE 회원 탈퇴
 import { who, json, providers } from '../../../lib/guard';
-import { quota, saveProfile, withdraw } from '../../../lib/member';
+import { quota, saveProfile, withdraw, pendingCount } from '../../../lib/member';
 import { pinStatus } from '../../../lib/pin-plugin';
 export const runtime = 'nodejs';
 
@@ -16,6 +16,8 @@ export async function GET(req) {
   let q = null, pin = null;
   try { if (w.profile) q = await quota(w.user.id); } catch { q = null; }
   try { pin = await pinStatus(w.user.id); } catch { pin = null; }
+  let adminPending = null;
+  if (w.admin) { try { adminPending = await pendingCount(); } catch { adminPending = null; } }
   return json(200, {
     ...base,
     loggedIn: true,
@@ -25,6 +27,7 @@ export async function GET(req) {
     profile: w.profile ? { name: w.profile.name, classCode: w.profile.class_code, status: w.profile.status } : null,
     quota: q,
     admin: w.admin,
+    adminPending,
     pin,
   });
 }

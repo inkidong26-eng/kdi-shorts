@@ -56,6 +56,7 @@ const ME_KEY = 'kdi-me-on';
 
 export default function Entry() {
   const router = useRouter();
+  const [help, setHelp] = useState(false);
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [saved, setSaved] = useState(false); // 기억한 상호를 채웠는지
@@ -113,11 +114,17 @@ export default function Entry() {
   const loading = me === null;
   const member = !!(me && me.enabled);
   const legacy = !loading && (!member || me.legacyCode === true); // 회원 기능이 꺼진 비상시에만 코드 입장
+  const inside = !!(member && me.loggedIn && me.profile); // 로그인 후 첫 화면: 흰 카드들을 크림 바탕에 바로 놓음
   return (
     <>
-      <Steps now={1} back={member && me.loggedIn && me.profile ? { href: '/me', label: '내 정보' } : undefined} />
-      <div className="entry">
-        <div className="card cream entryCard">
+      <Steps now={1} back={member && me.loggedIn && me.profile ? { href: '/me', label: '내 정보' } : undefined} onHelp={() => setHelp(true)} />
+      {help && (
+        <div className="ovl" role="dialog" aria-modal="true" aria-label="사용 설명" onClick={(e) => { if (e.target === e.currentTarget) setHelp(false); }}>
+          <div className="dlg2"><HowTo /><button type="button" className="btn main" onClick={() => setHelp(false)}>알겠어요</button></div>
+        </div>
+      )}
+      <div className={'entry fsz' + (inside ? ' inside' : '')}>
+        <div className={'card cream entryCard' + (inside ? ' plain' : '')}>
           {!(member && me.loggedIn && me.profile) && <div>
             <span className="chip">이제 내 생각이 영상이 돼요</span>
             <h1>홍보 쇼츠 영상<br />바로 만들기</h1>
@@ -157,7 +164,7 @@ export default function Entry() {
           <InstallButton />
           <p className="foot"><a href="/terms" className="linkBtn">이용약관</a> · <a href="/privacy" className="linkBtn">개인정보처리방침</a>{me && me.contact ? <> · <a href={`mailto:${me.contact}?subject=${encodeURIComponent('[KDI SHORTS] 문의')}`} className="linkBtn">문의하기</a></> : null}</p>
         </div>
-        <Showcase />
+        {!inside && <Showcase />}
       </div>
     </>
   );

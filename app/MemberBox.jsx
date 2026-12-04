@@ -7,12 +7,59 @@ import { authClient } from '../lib/authClient';
 import { externalUrl } from './KakaoEscape';
 import { startSession, rememberName, save as saveLocal, load as loadLocal } from '../lib/local';
 import { PinPad, PinSetup, PIN_KEYS, getLS, setLS } from './PinPad';
+import { presetPatch } from '../lib/industries';
 
-const GOALS = [
-  ['video', '홍보·초대 영상', '사진만 넣으면 자막·목소리·음악까지 · 약 5분', 'artVideo'],
-  ['poster', '포스터 한 장', '카톡·인쇄용 금색 고급형 · 약 3분', 'artPoster'],
-  ['letter', '초대의 글만', 'AI가 3가지 써 줘요 · 약 1분', 'artLetter'],
+// 빠른 시작: [업종 id, 제목, 설명, 넓게]
+const QUICK = [
+  ['elderbday', '어머니 칠순 잔치', '행사·초대 · 차분하고 따뜻하게', true],
+  ['bakery', '우리 가게 홍보', '빵집·카페·음식점'],
+  ['wedding', '청첩장', '결혼식 초대'],
+  ['opening', '가게 개업', '오픈 초대'],
 ];
+
+// 글자 크기: 보통·크게·아주 크게 (이 폰에 기억, 첫 화면·소스 넣기에 적용)
+function FontSize() {
+  const [fs, setFs] = useState('0');
+  useEffect(() => { setFs(getLS('kdi-fs') || '0'); }, []);
+  const pick = (v) => { setFs(v); setLS('kdi-fs', v === '0' ? '' : v); try { document.documentElement.dataset.fs = v; } catch { /* 무시 */ } };
+  return (
+    <div className="hcard set">
+      <p className="qt">⚙️ 글자 크기</p>
+      <div className="fs" role="group" aria-label="글자 크기">
+        {[['0', '보통'], ['1', '크게'], ['2', '아주 크게']].map(([v, l]) => <button key={v} type="button" aria-pressed={fs === v} onClick={() => pick(v)}>{l}</button>)}
+      </div>
+    </div>
+  );
+}
+
+// 추가 요청 (3회를 다 썼을 때): 메모 30자 · 대기 중이면 기다림 표시 · 월 최대면 안내만
+function AskMore({ q, onDone }) {
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState('');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (q.pending) return <p className="askBox ok" role="status">✓ 추가 요청을 보냈어요. 승인되면 메일로 알려 드려요.</p>;
+  if (q.max && q.limit >= q.max) return <p className="askBox">이번 달 최대 {q.max}회를 모두 쓰셨어요. 다음 달 1일에 다시 시작돼요.</p>;
+  async function send() {
+    setBusy(true); setMsg('');
+    try {
+      const r = await fetch('/api/usage/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ note }) });
+      const j = await r.json().catch(() => ({}));
+      if (j.ok) { setOpen(false); onDone && onDone(); } else setMsg(j.error || '요청을 보내지 못했어요.');
+    } catch { setMsg('인터넷 연결을 확인하고 다시 눌러 주세요.'); } finally { setBusy(false); }
+  }
+  if (!open) return <div className="askBox"><span>이번 달 횟수를 다 쓰셨어요.</span><button type="button" className="aBtn y" onClick={() => setOpen(true)}>🙋 추가 요청</button></div>;
+  return (
+    <div className="askBox col">
+      <b>강사님께 3회 추가를 요청할까요?</b>
+      <label className="hint" style={{ margin: 0 }}>한 줄 메모 (선택, 30자)<input value={note} maxLength={30} onChange={(e) => setNote(e.target.value)} placeholder="예: 칠순 영상 하나 더 만들고 싶어요" /></label>
+      {msg && <p className="err" role="alert">{msg}</p>}
+      <div className="actBtns"><button type="button" className="aBtn y" onClick={send} disabled={busy}>{busy ? '보내는 중…' : '요청 보내기'}</button><button type="button" className="aBtn line" onClick={() => setOpen(false)}>취소</button></div>
+      <span className="hint" style={{ margin: 0 }}>전화번호·링크는 저장되지 않아요. 한 달에 3번까지 요청할 수 있어요.</span>
+    </div>
+  );
+}
+
 
 export default function MemberBox({ me, onRefresh }) {
   const router = useRouter();
@@ -97,7 +144,7 @@ export default function MemberBox({ me, onRefresh }) {
   }
 
   // goal: video(영상) · poster(포스터 한 장) · letter(초대의 글만) — 재료는 셋이 같이 씀
-  async function enter(goal = 'video') {
+  async function enter(goal = 'video', quick = null, start = '') {
     setErr(''); setBusy('enter:' + goal);
     try {
       const r = await fetch('/api/session/member', { method: 'POST' });
@@ -105,8 +152,8 @@ export default function MemberBox({ me, onRefresh }) {
       if (!j.ok) { if (j.need === 'join') { router.push('/join'); return; } setErr(j.error || '입장하지 못했어요.'); return; }
       startSession({ code: 'MEMBER', name: j.name, sessionId: j.sessionId, remaining: j.remaining, member: true });
       rememberName(j.name);
-      saveLocal({ goal });
-      router.push(goal === 'letter' ? '/store?goal=letter' : '/store');
+      saveLocal(quick ? { goal, ...presetPatch(quick) } : { goal });
+      router.push(start ? `/store?start=${start}` : '/store');
     } catch { setErr('인터넷 연결을 확인하고 다시 눌러 주세요.'); } finally { setBusy(''); }
   }
 
@@ -118,12 +165,20 @@ export default function MemberBox({ me, onRefresh }) {
 
   if (me.loggedIn && me.profile) {
     const q = me.quota;
+    const off = !!busy || me.profile.status === 'suspended';
+    const out = q && !me.admin && q.remaining <= 0;
     return (
-      <div className="mwelcome">
-        <b className="big">{me.profile.name}님, 오늘도 반가워요</b>
-        {me.admin ? <span className="quota">👑 관리자 · 횟수 제한 없음 · 강사 모드</span>
-          : q && <span className="quota" aria-label={`이번 달 ${q.limit}회 중 ${q.remaining}회 남음`}>이번 달 남은 횟수 <span className="dots" aria-hidden="true">{Array.from({ length: Math.min(q.limit, 10) }, (_, i) => <i key={i} className={i < q.remaining ? 'on' : ''} />)}</span> <b>{q.remaining}</b> / {q.limit}회</span>}
-        {me.profile.status === 'suspended' && <p className="err">이용이 잠시 멈춰 있어요. 관리자에게 문의해 주세요.</p>}
+      <div className="home2">
+        {/* ① 인사 카드: 인사 · 제목 · 사용 수 · 흐름 */}
+        <div className="hcard hello">
+          <p className="kicker">{me.profile.name}님, 오늘도 반가워요</p>
+          <h2 className="goalQ">무엇을 만들까요?</h2>
+          {me.admin ? <span className="quota">👑 관리자 · 현재 사용 {q ? q.used : 0}회 · 제한 없음</span>
+            : q && <span className="quota" aria-label={`이번 달 ${q.limit}회 중 ${q.used}회 사용, ${q.remaining}회 남음`}>현재 사용 <span className="dots" aria-hidden="true">{Array.from({ length: Math.min(q.limit, 12) }, (_, i) => <i key={i} className={i < q.used ? 'on' : ''} />)}</span> <b>{Math.min(q.used, q.limit)} / {q.limit}회</b> · {q.remaining}회 남음</span>}
+          {out && <AskMore q={q} onDone={onRefresh} />}
+          <div className="flow2" aria-label="만드는 순서"><span>사진</span>›<span>글</span>›<span>목소리·음악</span>›<span>영상</span></div>
+          {me.profile.status === 'suspended' && <p className="err">이용이 잠시 멈춰 있어요. 관리자에게 문의해 주세요.</p>}
+        </div>
         {me.pin && (!me.pin.has || me.pin.locked) && !setupDone && !later && (
           <PinSetup email={me.email} title={me.pin.locked ? '🔢 잠긴 숫자를 새로 정해 주세요' : undefined}
             onSaved={() => { setSetupDone(true); onRefresh(); }}
@@ -131,22 +186,37 @@ export default function MemberBox({ me, onRefresh }) {
         )}
         {setupDone && <p className="ok" role="status">✓ 숫자를 정했어요. 다음부터는 숫자 6자리만 누르면 로그인돼요.</p>}
         {err && <p className="err" role="alert">{err}</p>}
-        <h2 className="goalQ">오늘은 무엇을<br />함께 만들어 볼까요?</h2>
-        <div className="goals">
-          {GOALS.map(([g, title, desc, art]) => (
-            <button key={g} type="button" className={'goalCard' + (g === 'video' ? ' main' : '')} onClick={() => enter(g)} disabled={!!busy || me.profile.status === 'suspended'}>
-              <span className={'goalArt ' + art} aria-hidden="true">{art === 'artPoster' ? <><small>어머니 칠순</small><b>잔치</b></> : art === 'artVideo' ? <small>자막이 나와요</small> : <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#C2415E" strokeWidth="2"><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 7l9 6 9-6" /></svg>}</span>
-              <span className="goalTxt"><b>{title}</b><span>{busy === 'enter:' + g ? '여는 중…' : desc}</span></span>
-              <span className="goalGo" aria-hidden="true">→</span>
-            </button>
-          ))}
+        {/* ② 주인공: 영상 */}
+        <div className="act">
+          <span className="actPill">● 가게 홍보 · 잔치 초대 · 행사 안내</span>
+          <b className="actT">🎬 홍보·초대 영상</b>
+          <span className="actD">사진만 넣으면 자막·목소리·음악까지 넣어 세로 쇼츠로 만들어요. 약 5분</span>
+          <div className="actBtns">
+            <button type="button" className="aBtn y" onClick={() => enter('video', null, 'photo')} disabled={off}>{busy === 'enter:video' ? '여는 중…' : '📷 사진으로 시작'}</button>
+            <button type="button" className="aBtn" onClick={() => enter('video', null, 'text')} disabled={off}>✍️ 글로 시작</button>
+          </div>
         </div>
-        <p className="goalNote">사진·이름·날짜는 한 번만 넣으면 영상·포스터·글에 같이 쓰여요.</p>
-        {!standalone && <p className="hint" style={{ margin: 0 }}>📱 <b>홈 화면에 추가</b>해 두면 앱처럼 열리고 로그인이 오래 유지돼요. (아이폰: 사파리 아래 공유 버튼 → 홈 화면에 추가 · 안드로이드: 크롬 ⋮ → 홈 화면에 추가)</p>}
+        {/* ③ 포스터 · 초대의 글 */}
+        <div className="two2">
+          <button type="button" className="sub2 p" onClick={() => enter('poster')} disabled={off}><span className="ic2" aria-hidden="true">📄</span><b>포스터 한 장</b><small>{busy === 'enter:poster' ? '여는 중…' : <>카톡·인쇄용 금색 고급형<br />약 3분</>}</small></button>
+          <button type="button" className="sub2 l" onClick={() => enter('letter')} disabled={off}><span className="ic2" aria-hidden="true">💌</span><b>초대의 글만</b><small>{busy === 'enter:letter' ? '여는 중…' : <>AI가 3가지 써 줘요<br />약 1분</>}</small></button>
+        </div>
+        {/* ④ 빠른 시작: 업종·분위기를 골라 둔 채 시작 */}
+        <div className="hcard">
+          <p className="qt">⚡ 빠른 시작 <small>누르면 바로 골라 드려요</small></p>
+          <div className="qgrid">
+            {QUICK.map(([id, title, sub, wide]) => (
+              <button key={id} type="button" className={wide ? 'w' : ''} onClick={() => enter('video', id)} disabled={off}><b>{title}</b><small>{sub}</small></button>
+            ))}
+          </div>
+        </div>
         {lastWork && <button type="button" className="goalLast" onClick={() => enter(lastWork.goal || 'video')}>이어서 하기 · <b>{lastWork.label}</b> <span aria-hidden="true">→</span></button>}
+        <FontSize />
+        {!standalone && <p className="hint" style={{ margin: 0 }}>📱 <b>홈 화면에 추가</b>해 두면 앱처럼 열리고 로그인이 오래 유지돼요. (아이폰: 사파리 아래 공유 버튼 → 홈 화면에 추가 · 안드로이드: 크롬 ⋮ → 홈 화면에 추가)</p>}
+        <p className="aiNote">ℹ️ 자막·목소리·글은 AI(제미나이)가 만들어요. 이름·날짜·가격은 한 번 더 확인해 주세요.</p>
         <span className="hint">
           <a href="/me" className="linkBtn">내 정보·탈퇴</a> · <button type="button" className="linkBtn" onClick={logout}>로그아웃</button>
-          {me.admin && <> · <a href="/admin" className="linkBtn">관리자 화면</a></>}
+          {me.admin && <> · <a href="/admin" className="linkBtn">관리자 화면</a>{me.adminPending > 0 && <span className="redDot">요청 {me.adminPending}</span>}</>}
         </span>
       </div>
     );

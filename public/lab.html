@@ -89,6 +89,13 @@ header .brand{gap:9px}header .brand img{height:26px}
 header .brandPlay{width:26px;height:26px;border-radius:7px;background:rgba(255,255,255,.14);display:grid;place-items:center;color:#fff}
 header .brand b{font-size:13px;letter-spacing:1.5px;color:#0B2F66;background:#FFD84D;border-radius:6px;padding:3px 7px}
 header .tag{font-size:13px;opacity:.8}
+/* 한 줄 머리 띠 + 단계 막대 */
+header.top2{flex-wrap:nowrap;gap:10px;padding:8px 16px}header.top2 .brand{gap:10px;min-width:0}header.top2 .brandPlay{width:40px;height:40px;border-radius:11px;flex:none}
+.brandTxt{display:flex;flex-direction:column;min-width:0}.brandRow{display:flex;align-items:center;gap:8px}
+header .topTag{display:block;font-size:12px;font-weight:600;color:#FCE7D7;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .topRight{margin-left:auto;display:flex;gap:6px;flex:none}header.top2 .topBack{margin-left:0;order:0}header.mini .topTag{display:none}
+.stepBar{max-width:1180px;margin:10px auto 0;padding:0 16px}.stepBar p{display:flex;justify-content:space-between;margin:0 0 6px;font-size:14px;font-weight:700;color:var(--sub)}
+.stepBar div{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.stepBar i{display:block;height:100%;border-radius:99px;background:var(--ind)}
 /* 고정 머리 띠: 오른쪽 위 [← 이전] · 내리면 한 줄로 얇아짐 */
 header{position:sticky;top:0;z-index:60}
 header .topBack{order:4;margin-left:8px;min-height:44px;padding:0 14px;border-radius:22px;border:2px solid rgba(255,255,255,.75);background:rgba(255,255,255,.12);color:#fff;font-size:15px;font-weight:900;display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap}
@@ -156,8 +163,8 @@ textarea{border-color:var(--line2)}
 </head>
 <body>
 <div id="kakaoBar" style="display:none;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:10px 16px;background:#FEE500;color:#191600;font-weight:700;font-size:15px"><span>카카오톡 안에서는 영상 저장이 잘 안 돼요.</span><a id="kakaoGo" class="btn" style="min-height:40px;background:#191600;color:#FEE500;border:0"></a></div>
-<header><a href="/store" class="brand" aria-label="KDI SHORTS"><span class="brandPlay"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span><img src="/kdi-logo.svg" alt="KDI" width="64" height="28"><b>SHORTS</b></a><span class="tag" id="topTag">홍보 쇼츠 영상 바로 만들기</span><span class="miniStep">3/4 만들기</span><a class="topBack" id="topBack" href="/store">← 이전</a>
-<nav class="steps" aria-label="진행 단계"><span class="step past">✓ 로그인</span><span class="arrow">→</span><span class="step past">✓ 소스 넣기</span><span class="arrow">→</span><span class="step on" aria-current="step">3 만들기</span><span class="arrow">→</span><span class="step">4 완성</span></nav></header>
+<header class="top2"><a href="/" class="brand" aria-label="KDI SHORTS 처음으로"><span class="brandPlay"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span><span class="brandTxt"><span class="brandRow"><img src="/kdi-logo.svg" alt="KDI" width="64" height="28"><b>SHORTS</b></span><small class="topTag" id="topTag">사진만 있으면 영상이 돼요</small></span></a><span class="topRight"><a class="topBack" id="topBack" href="/store">← 이전</a></span></header>
+<div class="stepBar" role="progressbar" aria-valuemin="1" aria-valuemax="4" aria-valuenow="3" aria-label="진행 단계"><p><span>3단계 · 만들기</span><span>3 / 4</span></p><div><i style="width:75%"></i></div></div>
 <main>
   <div class="summary" id="summary" role="status"></div>
   <div class="col" id="editor" style="flex:1 1 380px;min-width:320px">
@@ -706,13 +713,13 @@ function jumpToLine(){if(S.playing||S.busy||!DR)return;const ta=$('script');
   const seg=DR.timeline.list[Math.max(0,idx)];if(seg&&!seg.end_card)paint(Math.min(seg.start+0.8,seg.end-0.1));}
 // 회원 월 이용 횟수: '영상 만들기'를 누를 때 1회 차감 (같은 작업은 30분 안에 다시 만들어도 그대로). 수업 코드 입장은 확인 없이 통과
 const isMember=()=>{try{return !!(JSON.parse(localStorage.getItem('kdi-shorts.v1')||'null')||{}).member;}catch(e){return false;}};
-function quotaText(j){return j&&j.limit!=null?`이번 달 남은 횟수 <b>${j.remaining} / ${j.limit}회</b>`:'';}
+function quotaText(j){return j&&j.limit!=null?`현재 사용 <b>${Math.min(j.used!=null?j.used:j.limit-j.remaining,j.limit)} / ${j.limit}회</b> · ${j.remaining}회 남음`:'';}
 function showQuota(j,extra){const b=$('quotaBox');if(!isMember()||!j||j.limit==null){b.style.display='none';return;}b.style.display='flex';b.innerHTML=`<span>${quotaText(j)}${extra||''}</span>`;}
 function showNeedMore(j){const b=$('quotaBox');b.style.display='flex';
   b.innerHTML=`<b style="color:var(--err)">이번 달 무료 ${j.limit}회를 모두 쓰셨어요.</b><span>더 필요하시면 관리자에게 추가를 요청해 주세요. 승인되면 바로 다시 만들 수 있어요.</span>`
     +(j.pending?'<span class="ok">✓ 요청이 접수되어 있어요. 승인을 기다려 주세요.</span>':'<button class="btn" id="askMore" style="background:var(--ind);color:#fff;border:0;min-height:48px;font-weight:900">🙋 관리자에게 추가 요청하기</button>')
     +'<span class="hint" id="askMsg"></span>';
-  const a=$('askMore');if(a)a.onclick=async()=>{a.disabled=true;try{const r=await fetch('/api/usage/request',{method:'POST'});const k=await r.json().catch(()=>({}));$('askMsg').textContent=k.message||k.error||'';if(!k.ok)a.disabled=false;}catch(e){$('askMsg').textContent='인터넷 연결을 확인해 주세요.';a.disabled=false;}};
+  const a=$('askMore');if(a)a.onclick=async()=>{a.disabled=true;try{const r=await fetch('/api/usage/request',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});const k=await r.json().catch(()=>({}));$('askMsg').textContent=k.message||k.error||'';if(!k.ok)a.disabled=false;}catch(e){$('askMsg').textContent='인터넷 연결을 확인해 주세요.';a.disabled=false;}};
   $('status').textContent='이번 달 무료 횟수를 다 썼어요.';}
 async function checkQuota(){
   if(!isMember())return true;
