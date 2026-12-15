@@ -159,6 +159,22 @@ textarea{border-color:var(--line2)}
 
 @media(max-width:900px){main{padding:12px;gap:12px}#editor{min-width:0!important}.col{min-width:0!important;flex-basis:100%!important}#stageCol{order:-1}}
 @media(max-width:600px){header{padding:8px 12px;gap:6px}header .tag{display:none}.thumbs{grid-template-columns:repeat(4,minmax(0,1fr))}.summary{font-size:14px;padding:10px 12px}.summary b{font-size:15px}}
+
+/* 매체 꾸러미 */
+#kitCard{display:flex;flex-direction:column;gap:10px}
+.kitTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:4px}
+.kitTab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 2px;min-height:60px;border-radius:12px;border:1.5px solid var(--line2);background:#fff;font:inherit;font-weight:800;font-size:15px;color:var(--ink);cursor:pointer}
+.kitTab i{font-style:normal;font-size:20px;line-height:1}.kitTab.on{background:var(--ind);color:#fff;border-color:var(--ind)}
+.kitAi{min-height:52px;font-weight:900;background:#FFD84D;border:0;color:#3B2A20}.kitAi small{font-weight:600;opacity:.8}
+.kitPanel{display:flex;flex-direction:column;gap:8px}
+.kitImgWrap{background:var(--navy3);border-radius:14px;padding:10px;text-align:center}
+.kitImgWrap img{max-width:100%;max-height:420px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.kitSave{flex:1;min-height:50px;font-weight:900}
+.kitTitle{min-height:48px;border:1px solid var(--line2);border-radius:12px;padding:0 12px;font:inherit;font-size:16px;font-weight:700}
+#kitText{border:1px solid var(--line2);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;line-height:1.6;resize:vertical}
+.kitCopy{min-height:52px;font-weight:900;background:var(--ind);color:#fff;border:0}
+.kitTip{margin:0;font-size:14px;line-height:1.55;color:var(--sub);background:#FFF7EE;border-radius:10px;padding:10px 12px}
+#kitCard label.hint{display:block}#kitCount.over{color:#C0392B;font-weight:800}
 </style>
 </head>
 <body>
@@ -432,12 +448,29 @@ textarea{border-color:var(--line2)}
           <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
             <div class="row" id="pTpl"><span class="hint" style="width:44px">틀</span><button class="pill" data-v="premium">✨ 고급형</button><button class="pill" data-v="basic">기본 안내</button><button class="pill" data-v="invite">초대장</button><button class="pill" data-v="grid">메뉴판·격자</button></div>
             <div class="row" id="pFont"><span class="hint" style="width:44px">글씨</span><button class="pill" data-v="sans">고딕 (또렷)</button><button class="pill" data-v="serif">명조 (단정)</button></div>
-            <div class="row" id="pSize"><span class="hint" style="width:44px">크기</span><button class="pill" data-v="a4">A4 (인쇄)</button><button class="pill" data-v="story">세로 9:16 (카톡·인스타)</button><button class="pill" data-v="square">정사각형</button></div>
+            <div class="row" id="pSize"><span class="hint" style="width:44px">크기</span><button class="pill" data-v="a4">A4 (인쇄)</button><button class="pill" data-v="insta">인스타 3:4</button><button class="pill" data-v="story">세로 9:16 (스토리·릴스)</button><button class="pill" data-v="square">정사각형</button></div>
           </div>
         </details>
         <div class="checkBox" id="checkPoster"></div>
         <div class="row"><button class="btn" id="posterPdf" style="flex:1;height:52px;font-weight:900">⬇ PDF 저장 (인쇄용)</button><button class="btn" id="posterPng" style="flex:1;height:52px;font-weight:900">🖼 그림 저장 (카톡용)</button></div>
         <p class="hint" style="margin:0">노란 점선은 미리보기에만 보여요. 저장한 파일에는 없어요.</p>
+      </div>
+    </section>
+    <section class="card" id="kitCard">
+      <h2 style="margin:0">📦 매체 꾸러미 <small class="hint">한 번 만들어 네 곳에 올리기</small></h2>
+      <p class="hint" style="margin:6px 0 0">매체마다 맞는 <b>크기의 그림</b>과 <b>글</b>을 모았어요. 고른 다음 [저장]·[복사]만 누르면 돼요.</p>
+      <div class="kitTabs" role="tablist" aria-label="올릴 곳">
+        <button class="kitTab on" role="tab" data-ch="insta"><i aria-hidden="true">📸</i>인스타</button><button class="kitTab" role="tab" data-ch="blog"><i aria-hidden="true">📝</i>블로그</button><button class="kitTab" role="tab" data-ch="daangn"><i aria-hidden="true">🥕</i>당근</button><button class="kitTab" role="tab" data-ch="kakao"><i aria-hidden="true">💬</i>카톡</button>
+      </div>
+      <button class="btn kitAi" id="kitAi" type="button">✨ 매체별 글 한 번에 받기 <small>(4곳 글을 AI가 함께 써요)</small></button>
+      <p class="hint" id="kitMsg" role="status" style="margin:0"></p>
+      <div class="kitPanel" id="kitPanel">
+        <div class="kitImgWrap"><img id="kitImg" alt="매체에 맞춘 그림 미리보기"><p class="hint" id="kitImgInfo" style="margin:4px 0 0"></p></div>
+        <div class="row" style="gap:8px"><button class="btn kitSave" id="kitImgSave" type="button">🖼 이 그림 저장</button><button class="btn kitSave" id="kitVid" type="button" style="display:none">🎬 영상 저장·공유</button></div>
+        <label class="hint" for="kitTitle" id="kitTitleLb" style="margin:6px 0 -4px">제목</label><input id="kitTitle" class="kitTitle" maxlength="60">
+        <label class="hint" for="kitText" style="margin:6px 0 -4px">글 <span id="kitCount"></span></label><textarea id="kitText" rows="9" placeholder="위 [✨ 매체별 글 한 번에 받기]를 누르면 채워져요. 직접 써도 돼요."></textarea>
+        <button class="btn kitCopy" id="kitCopy" type="button">📋 글 복사</button>
+        <p class="kitTip" id="kitTip"></p>
       </div>
     </section>
     <section class="card teachOnly">
@@ -887,7 +920,7 @@ $('photoBtn').onclick=()=>$('photos').click();$('logoBtn').onclick=()=>$('logo')
 $('logo').onchange=async(e)=>{stop();S.logo=e.target.files[0]?await loadImg(e.target.files[0]):null;rebuild();};
 ['sName','sPhone','sAddr','sLine'].forEach(id=>$(id).addEventListener('input',()=>apply(false)));
 $('script').addEventListener('input',()=>{saveScript();apply(S.narrOn&&!S.playing);});
-$('capEx').onclick=fillExample;$('posterGo').onclick=makePoster;initPremium();posterOpt('pTpl','tpl');posterOpt('pFont','font');posterOpt('pSize','size');$('posterPdf').onclick=()=>savePoster('pdf');$('posterPng').onclick=()=>savePoster('png');$('aiWrite').onclick=aiWrite;$('capUser').onclick=()=>fillBlanks(USER,'앞 화면 글');
+$('capEx').onclick=fillExample;$('posterGo').onclick=makePoster;initPremium();setTimeout(initKit,0);posterOpt('pTpl','tpl');posterOpt('pFont','font');posterOpt('pSize','size');$('posterPdf').onclick=()=>savePoster('pdf');$('posterPng').onclick=()=>savePoster('png');$('aiWrite').onclick=aiWrite;$('capUser').onclick=()=>fillBlanks(USER,'앞 화면 글');
 ['click','keyup'].forEach(ev=>$('script').addEventListener(ev,jumpToLine));
 // 고른 소리 파일 빼기
 // 배경음: 직접 고른 파일 > 공유로 받은 파일 > 분위기별 기본 배경음
@@ -982,7 +1015,7 @@ function applyGoal(){if(GOAL==='video')return;
   $('editor').prepend(bar);
   if(GOAL==='poster'){ACC.forEach(c=>{if(!['media','store','poster'].includes(c.dataset.acc))hide(c);});
     const pc=$('posterCard');accOpen(pc,true,true);setTimeout(()=>{try{if(!S.ps)$('posterGo').click();}catch(e){}},300);}
-  else{const lc=document.createElement('section');lc.className='card';lc.id='letterCard';lc.innerHTML='<h2 style="margin:0">💌 초대의 글</h2>';
+  else{hide($('kitCard'));const lc=document.createElement('section');lc.className='card';lc.id='letterCard';lc.innerHTML='<h2 style="margin:0">💌 초대의 글</h2>';
     const lb=$('letterBox');lb.style.display='block';lb.open=true;lc.appendChild(lb);const st=ACC.find(c=>c.dataset.acc==='store');(st||$('editor').firstChild).after(lc);
     ACC.forEach(c=>{if(c.dataset.acc!=='store')hide(c);});const sc=ACC.find(c=>c.dataset.acc==='store');if(sc)accOpen(sc,!$('sName').value.trim(),true);
     try{lc.scrollIntoView({block:'start'});}catch(e){}}}
@@ -1142,7 +1175,8 @@ async function pickPoster(ps,save){const sizeChanged=S.ps&&S.ps.size!==ps.size;S
   document.querySelectorAll('#pSize .pill').forEach(x=>x.classList.toggle('on',x.dataset.v===ps.size));
   document.querySelectorAll('#posterThumbs button').forEach(b=>b.classList.toggle('on',b.dataset.k===JSON.stringify(ps)));
   $('posterImg').src=(await drawPoster(ps,true)).toDataURL('image/jpeg',0.82);
-  if(save)try{localStorage.setItem(PS_KEY,JSON.stringify(ps));}catch(e){}}
+  if(save)try{localStorage.setItem(PS_KEY,JSON.stringify(ps));}catch(e){}
+  if(typeof KIT!=='undefined'&&KIT&&KIT.seen)kitShow();}
 async function makePoster(){const m=$('posterMsg');m.textContent='포스터를 그리고 있어요…';$('posterGo').disabled=true;
   try{try{await document.fonts.load('900 60px "Noto Sans KR"');await document.fonts.load('700 40px "Noto Sans KR"');}catch(e){}
     PDATA=posterData();if(!S.pt)S.pt=ptLoad()||ptAuto();ptFields();
@@ -1163,6 +1197,69 @@ async function savePoster(kind){if(!PDATA||!S.ps)return;const m=$('posterMsg');m
   if(canShareFile(file)){try{await navigator.share({files:[file],title:'KDI SHORTS 포스터'});m.textContent='✓ 보냈어요.';return;}catch(e){if(e&&e.name==='AbortError'){m.textContent='';return;}}}
   const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);
   m.textContent='✓ '+file.name+' 저장했어요. (다운로드 폴더)';}
+/* 📦 매체 꾸러미: 매체별 그림 크기 + 매체별 글 (글은 이 폰에만 저장, 사진은 서버로 안 보냄) */
+var KIT={ch:'insta',t:{},busy:false};
+var KIT_CH={
+  insta:{size:'insta',name:'인스타',imgInfo:'인스타 피드 3:4 (1080×1440)',title:false,max:2200,
+    tip:'💡 영상은 <b>릴스</b>로, 그림은 <b>게시물</b>로 올리세요. 릴스 표지는 가운데 부분만 피드에 보이니 제목을 가운데에 두세요.'},
+  blog:{size:'insta',name:'블로그',imgInfo:'블로그 대표 그림 (3:4)',title:true,max:3000,
+    tip:'💡 글 속 [사진] 자리에 가게 사진을 3장쯤 넣으세요. 제목에 동네 이름과 가게 이름이 있으면 검색에 잘 나와요.'},
+  daangn:{size:'daangn',name:'당근',imgInfo:'당근 소식 1:1 · 사진을 크게, 글씨는 적게',title:true,max:1200,
+    tip:'💡 소식 하나에는 <b>한 가지 이야기</b>만 담으세요. 당근 광고는 그림 속 글씨가 너무 많으면 승인이 안 될 수 있어요.'},
+  kakao:{size:'kakao',name:'카톡',imgInfo:'카톡 채널 메시지 2:1 (1600×800)',title:false,max:400,
+    tip:'💡 채널 메시지는 <b>(광고)</b> 표시를 지우지 마세요. 광고 메시지는 밤 8시 50분부터 아침 8시까지 보낼 수 없어요. 친구 단톡방에는 (광고)를 빼고 보내도 돼요.'},
+};
+function KIT_KEY(){return 'kdi-kit.'+(($('sName')&&$('sName').value.trim())||'_');}
+function kitLoad(){try{KIT.t=JSON.parse(localStorage.getItem(KIT_KEY())||'{}')||{};}catch(e){KIT.t={};}}
+function kitSave(){try{localStorage.setItem(KIT_KEY(),JSON.stringify(KIT.t));}catch(e){}}
+function kitCount(){const c=KIT_CH[KIT.ch];const n=$('kitText').value.length;const el=$('kitCount');el.textContent=`(${n} / ${c.max}자)`;el.classList.toggle('over',n>c.max);}
+async function kitPs(){try{await document.fonts.load('900 60px "Noto Sans KR"');}catch(e){}
+  PDATA=posterData();if(!S.pt)S.pt=ptLoad()||ptAuto();
+  return S.ps||posterRecs(PDATA._real)[0];}
+async function kitDraw(){const c=KIT_CH[KIT.ch];const ps=await kitPs();
+  return drawPoster({...ps,size:c.size},false);}
+async function kitShow(ch){if(ch)KIT.ch=ch;const c=KIT_CH[KIT.ch];
+  document.querySelectorAll('.kitTab').forEach(b=>{const on=b.dataset.ch===KIT.ch;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');});
+  const t=KIT.t[KIT.ch]||{};$('kitTitle').style.display=$('kitTitleLb').style.display=c.title?'':'none';
+  $('kitTitle').value=t.title||'';$('kitText').value=t.body||'';kitCount();$('kitTip').innerHTML=c.tip;
+  $('kitVid').style.display=S.out&&KIT.ch!=='daangn'?'':'none';
+  $('kitImgInfo').textContent=c.imgInfo+(PDATA&&!PDATA._real?' · 사진을 넣으면 더 좋아요':'');
+  try{const cv=await kitDraw();$('kitImg').src=cv.toDataURL('image/jpeg',0.82);$('kitImgInfo').textContent=c.imgInfo+(PDATA&&!PDATA._real?' · 사진을 넣으면 더 좋아요':'');}
+  catch(e){console.warn(e);$('kitImgInfo').textContent='그림을 그리지 못했어요. 다시 눌러 주세요.';}}
+async function kitImgSave(){const m=$('kitMsg');const c=KIT_CH[KIT.ch];m.textContent='그림을 만들고 있어요…';
+  try{const cv=await kitDraw();const blob=await KDIPoster.png(cv);const file=new File([blob],posterName()+'_'+c.name+'.png',{type:'image/png'});
+    if(canShareFile(file)){try{await navigator.share({files:[file],title:'KDI SHORTS '+c.name+'용 그림'});m.textContent='✓ 보냈어요. "이미지 저장"을 고르면 사진첩에 들어가요.';return;}catch(e){if(e&&e.name==='AbortError'){m.textContent='';return;}}}
+    const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);
+    m.textContent='✓ '+file.name+' 저장했어요.';}catch(e){m.innerHTML='<span class="err">그림을 저장하지 못했어요. 다시 눌러 주세요.</span>';}}
+async function kitCopy(){const m=$('kitMsg');const c=KIT_CH[KIT.ch];const ti=c.title?$('kitTitle').value.trim():'';const body=$('kitText').value.trim();
+  if(!body){m.textContent='먼저 글을 받거나 써 주세요.';return;}
+  const t=ti?ti+'\n\n'+body:body;
+  if(t.length>c.max+(ti?ti.length+2:0)&&KIT.ch==='kakao'){m.innerHTML='<span class="err">카톡 채널 글은 400자까지예요. 조금 줄여 주세요.</span>';}
+  try{await navigator.clipboard.writeText(t);m.textContent=`✓ ${c.name} 글을 복사했어요. ${c.name} 글쓰기 칸에 길게 눌러 붙여 넣으세요.`;}
+  catch(e){const ta=$('kitText');ta.focus();ta.select();try{document.execCommand('copy');m.textContent='✓ 복사했어요.';}catch(e2){m.textContent='글을 길게 눌러 직접 복사해 주세요.';}}}
+async function kitAi(){if(KIT.busy)return;const m=$('kitMsg');const d=posterData();
+  if(!d.name&&!lines().length){m.innerHTML='<span class="err">가게(행사) 이름이나 자막을 먼저 채워 주세요. (2번·4번 칸)</span>';return;}
+  const filled=Object.values(KIT.t).some(x=>x&&x.body);if(filled&&!confirm('지금 글을 새 글로 바꿀까요? (직접 고친 내용도 바뀌어요)'))return;
+  KIT.busy=true;$('kitAi').disabled=true;m.textContent='✍ 4곳 글을 쓰고 있어요… (15초쯤 걸려요)';
+  let sid='';try{sid=(JSON.parse(localStorage.getItem('kdi-shorts.v1')||'{}')||{}).sessionId||'';}catch(e){}
+  try{const r=await fetch('/api/channels',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:sid,code:S.teacher||undefined,
+      kind:S.indKo||'',purpose:S.purpose,name:d.name,title:lines()[0]||'',points:lines().slice(1,6),addr:d.addr,phone:d.phone,line:$('sLine').value.trim(),link:(S.link&&S.link.url)||''})});
+    const j=await r.json().catch(()=>({}));
+    if(!j.ok){m.innerHTML='<span class="err">'+(j.error||'글을 쓰지 못했어요. 잠시 뒤 다시 눌러 주세요.')+'</span>';return;}
+    KIT.t={insta:{body:j.insta||''},blog:{title:(j.blog&&j.blog.title)||'',body:(j.blog&&j.blog.body)||''},daangn:{title:(j.daangn&&j.daangn.title)||'',body:(j.daangn&&j.daangn.body)||''},kakao:{body:j.kakao||''}};kitSave();
+    const nm={insta:'인스타',blog:'블로그',daangn:'당근',kakao:'카톡'};
+    const fl=(j.flagged||[]).map(f=>`${nm[f.ch]}: ${f.words.join(', ')}`);
+    m.innerHTML=fl.length?`<span class="err">⚠ 광고에 쓰면 안 되는 표현이 있어요 → ${fl.join(' / ')} · 고쳐서 올려 주세요.</span>`:'✓ 4곳 글이 준비됐어요. 탭을 바꿔 가며 [글 복사]를 눌러 주세요. [대괄호] 칸은 직접 채워 주세요.';
+    await kitShow();
+  }catch(e){m.innerHTML='<span class="err">인터넷 연결을 확인하고 다시 눌러 주세요.</span>';}finally{KIT.busy=false;$('kitAi').disabled=false;}}
+function initKit(){if(!$('kitCard'))return;kitLoad();
+  document.querySelectorAll('.kitTab').forEach(b=>b.onclick=()=>kitShow(b.dataset.ch));
+  $('kitAi').onclick=kitAi;$('kitImgSave').onclick=kitImgSave;$('kitCopy').onclick=kitCopy;$('kitVid').onclick=()=>{if($('share').style.display!=='none')$('share').click();else $('dl').click();};
+  const keep=()=>{KIT.t[KIT.ch]={title:$('kitTitle').value,body:$('kitText').value};kitSave();kitCount();};
+  $('kitText').addEventListener('input',keep);$('kitTitle').addEventListener('input',keep);
+  let seen=false;const io='IntersectionObserver' in window?new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)&&!seen){seen=true;KIT.seen=true;kitShow();}}):null;
+  if(io)io.observe($('kitCard'));else{KIT.seen=true;kitShow();}
+  window.__kitShow=kitShow;}
 function posterOpt(id,key){document.querySelectorAll('#'+id+' .pill').forEach(b=>b.onclick=()=>{if(!S.ps)return;pickPoster({...S.ps,[key]:b.dataset.v},true);});}
 function canShareFile(f){try{return !!(MOBILE&&navigator.canShare&&navigator.canShare({files:[f]}));}catch(e){return false;}}
 function outFile(){const {blob,name}=S.out;return new File([blob],name,{type:blob.type||'video/mp4'});}

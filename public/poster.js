@@ -1,10 +1,11 @@
 /* KDI SHORTS — 한 장 포스터(인포그래픽) 만들기
    영상 재료(사진·자막·가게/행사 정보)로 포스터 한 장을 폰 안에서 그림. 사진은 서버로 보내지 않음.
    틀: premium(고급형: 금색 제목·아이콘 카드·신청 띠, 바탕은 색·내 사진·AI 배경) · basic(기본 안내형) · invite(초대장형) · grid(메뉴판·격자형)
-   글씨: sans(고딕) · serif(명조, 고를 때만 불러옴)   크기: a4(세로 A4) · square(정사각형) · story(세로 9:16)
+   글씨: sans(고딕) · serif(명조, 고를 때만 불러옴)   크기: a4(세로 A4) · square(정사각형) · story(세로 9:16) · insta(인스타 3:4)
+   매체용 사진 카드: kakao(카톡 채널 2:1) · daangn(당근 1:1, 글씨는 아래 띠에만 적게)
    KDIPoster.draw(opts) → canvas · KDIPoster.pdf(canvas) → Blob · KDIPoster.png(canvas) → Promise<Blob> */
 (function () {
-  const SIZES = { a4: [1240, 1754], square: [1080, 1080], story: [1080, 1920] };
+  const SIZES = { a4: [1240, 1754], square: [1080, 1080], story: [1080, 1920], insta: [1080, 1440], kakao: [1600, 800], daangn: [1080, 1080] };
   const FONTS = {
     sans: '"Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif',
     serif: '"Noto Serif KR", "AppleMyungjo", "Batang", serif',
@@ -330,6 +331,35 @@
     ctx.textAlign = 'left';
   }
 
+  // 매체용 사진 카드: 사진을 크게, 글씨는 적게 (당근: 아래 띠 1/4 이하 · 카톡: 왼쪽 글 칸)
+  function photoCard(ctx, o, W, H, c, font) {
+    const ph = o.photos[0] || o.bgImg;
+    const name = String(o.name || '').trim(); const title = String(o.title || name || '').trim();
+    if (o.size === 'daangn') {
+      if (ph) cover(ctx, ph, W, H); else { const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, c.acc); g.addColorStop(1, c.dark); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+      const bh = Math.round(H * 0.22); const y0 = H - bh;
+      const g = ctx.createLinearGradient(0, y0 - 80, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.35, 'rgba(0,0,0,0.55)'); g.addColorStop(1, 'rgba(0,0,0,0.72)');
+      ctx.fillStyle = g; ctx.fillRect(0, y0 - 80, W, bh + 80);
+      ctx.fillStyle = '#fff'; ctx.textBaseline = 'alphabetic'; ctx.font = `800 66px ${font}`;
+      const tl = wrap(ctx, title, W - 120, 1); ctx.fillText(tl[0] || '', 60, y0 + 78);
+      const sub = name && name !== title ? name : (o.points[0] || o.line || '');
+      if (sub) { ctx.font = `600 36px ${font}`; ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.fillText(wrap(ctx, sub, W - 120, 1)[0] || '', 60, y0 + 140); }
+      return;
+    }
+    // kakao 2:1 — 오른쪽 사진, 왼쪽 글 칸
+    const pw = Math.round(W * 0.56);
+    ctx.fillStyle = c.dark; ctx.fillRect(0, 0, W, H);
+    if (ph) { ctx.save(); ctx.beginPath(); ctx.rect(W - pw, 0, pw, H); ctx.clip(); const s = sizeOf(ph); const k = Math.max(pw / s.w, H / s.h); ctx.drawImage(ph, W - pw + (pw - s.w * k) / 2, (H - s.h * k) / 2, s.w * k, s.h * k); ctx.restore();
+      const g = ctx.createLinearGradient(W - pw, 0, W - pw + 140, 0); g.addColorStop(0, c.dark); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(W - pw, 0, 140, H); }
+    const x = 72, tw = W - pw - 100; ctx.textBaseline = 'alphabetic';
+    if (name && name !== title) { ctx.fillStyle = c.acc === c.dark ? '#fff' : '#FFD84D'; ctx.font = `700 34px ${font}`; ctx.fillText(wrap(ctx, name, tw, 1)[0] || '', x, 150); }
+    ctx.fillStyle = '#fff'; ctx.font = `900 ${title.length > 14 ? 84 : 104}px ${font}`;
+    const lh = title.length > 14 ? 104 : 124; const tl = wrap(ctx, title, tw, 3); const ty = tl.length === 1 ? 330 : 270; tl.forEach((t, i) => ctx.fillText(t, x, ty + i * lh));
+    const sub = o.points[0] || o.line || '';
+    if (sub) { ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.font = `500 36px ${font}`; wrap(ctx, sub, tw, 2).forEach((t, i) => ctx.fillText(t, x, ty + 30 + tl.length * lh + i * 50)); }
+    if (o.phone) { ctx.fillStyle = '#FFD84D'; ctx.font = `800 46px ${font}`; ctx.fillText('☎ ' + o.phone, x, H - 72); }
+  }
+
   // opts: { tpl, font, size, title, points[], photos[], name, addr, phone, line, kind, mood, purpose, preview }
   function draw(opts) {
     const o = { ...opts, points: (opts.points || []).filter(Boolean), photos: (opts.photos || []).filter(Boolean) };
@@ -340,6 +370,7 @@
     const font = FONTS[o.font] || FONTS.sans;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d'); ctx.fillStyle = c.bg; ctx.fillRect(0, 0, W, H);
+    if (o.size === 'kakao' || o.size === 'daangn') { photoCard(ctx, o, W, H, c, font); return cv; }
     if (o.tpl === 'premium') premium(ctx, o, W, H, font);
     else {
       if (o.tpl !== 'invite') { ctx.fillStyle = c.acc; ctx.fillRect(0, 0, W, 16); }
