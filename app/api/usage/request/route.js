@@ -3,6 +3,7 @@
 import { who, json } from '../../../../lib/guard';
 import { requestMore, mailOf, FREE_PER_MONTH, MAX_PER_MONTH, REQ_PER_MONTH } from '../../../../lib/member';
 import { sendNoticeMail } from '../../../../lib/mail';
+import { after } from 'next/server';
 export const runtime = 'nodejs';
 
 const adminTo = () => String(process.env.ADMIN_EMAILS || '').split(',').map((x) => x.trim()).filter(Boolean)[0] || '';
@@ -20,7 +21,7 @@ export async function POST(req) {
       return json(200, { ok: false, error: msg, why: r.why });
     }
     if (!r.created) return json(200, { ok: true, created: false, message: '이미 요청이 접수되어 있어요. 승인을 기다려 주세요.' });
-    if (r.mailAdmin) {
+    if (r.mailAdmin) after(async () => {
       const m = await mailOf(w.user.id).catch(() => null);
       const who2 = m ? `${m.name || '이름 없음'}${m.classCode ? ` (${m.classCode} 수업)` : ''}` : '회원';
       await sendNoticeMail(adminTo(), `추가 요청 1건 · ${who2}`, [
@@ -28,7 +29,7 @@ export async function POST(req) {
         ...(b && b.note ? [`메모: ${String(b.note).slice(0, 30)}`] : []),
         '관리자 화면에서 승인하거나 거절해 주세요. (메일로는 승인되지 않아요)',
       ]);
-    }
-    return json(200, { ok: true, created: true, message: '요청했어요. 승인되면 메일로 알려 드려요.' });
+    });
+    return json(200, { ok: true, created: true, message: '요청했어요. 승인되면 남은 횟수가 바로 늘어나요.' });
   } catch { return json(503, { ok: false, error: '요청을 보내지 못했어요. 잠시 뒤 다시 눌러 주세요.' }); }
 }

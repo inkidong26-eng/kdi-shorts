@@ -269,3 +269,7 @@ html[data-fs="1"] .fsz{zoom:1.12}html[data-fs="2"] .fsz{zoom:1.25}
 @media(max-width:560px){.ovl{align-items:flex-end;padding:0}.dlg2{border-radius:24px 24px 0 0;max-width:none}}
 @keyframes kdiPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,216,77,.9)}50%{box-shadow:0 0 0 8px rgba(255,216,77,0)}}
 .srcTile.pulse{border-color:#E0B400!important;background:#FFF6D6!important;animation:kdiPulse 1.4s ease-in-out infinite}
+
+/* 아주 크게: 시작 버튼 위아래로 · 홈 화면 추가 안내 */
+html[data-fs="2"] .fsz .act .actBtns{grid-template-columns:1fr}
+.homeTip{margin:0;font-size:15px;line-height:1.55;color:var(--sub)}.homeTip b{color:var(--ink)}

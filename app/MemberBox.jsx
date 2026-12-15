@@ -14,7 +14,7 @@ const QUICK = [
   ['elderbday', '어머니 칠순 잔치', '행사·초대 · 차분하고 따뜻하게', true],
   ['bakery', '우리 가게 홍보', '빵집·카페·음식점'],
   ['wedding', '청첩장', '결혼식 초대'],
-  ['opening', '가게 개업', '오픈 초대'],
+  ['opening', '가게 개업', '오픈 초대', true],
 ];
 
 // 글자 크기: 보통·크게·아주 크게 (이 폰에 기억, 첫 화면·소스 넣기에 적용)
@@ -38,7 +38,7 @@ function AskMore({ q, onDone }) {
   const [note, setNote] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
-  if (q.pending) return <p className="askBox ok" role="status">✓ 추가 요청을 보냈어요. 승인되면 메일로 알려 드려요.</p>;
+  if (q.pending) return <p className="askBox ok" role="status">✓ 추가 요청을 보냈어요. 승인되면 남은 횟수가 바로 늘어나요.</p>;
   if (q.max && q.limit >= q.max) return <p className="askBox">이번 달 최대 {q.max}회를 모두 쓰셨어요. 다음 달 1일에 다시 시작돼요.</p>;
   async function send() {
     setBusy(true); setMsg('');
@@ -176,7 +176,6 @@ export default function MemberBox({ me, onRefresh }) {
           {me.admin ? <span className="quota">👑 관리자 · 현재 사용 {q ? q.used : 0}회 · 제한 없음</span>
             : q && <span className="quota" aria-label={`이번 달 ${q.limit}회 중 ${q.used}회 사용, ${q.remaining}회 남음`}>현재 사용 <span className="dots" aria-hidden="true">{Array.from({ length: Math.min(q.limit, 12) }, (_, i) => <i key={i} className={i < q.used ? 'on' : ''} />)}</span> <b>{Math.min(q.used, q.limit)} / {q.limit}회</b> · {q.remaining}회 남음</span>}
           {out && <AskMore q={q} onDone={onRefresh} />}
-          <div className="flow2" aria-label="만드는 순서"><span>사진</span>›<span>글</span>›<span>목소리·음악</span>›<span>영상</span></div>
           {me.profile.status === 'suspended' && <p className="err">이용이 잠시 멈춰 있어요. 관리자에게 문의해 주세요.</p>}
         </div>
         {me.pin && (!me.pin.has || me.pin.locked) && !setupDone && !later && (
@@ -212,7 +211,6 @@ export default function MemberBox({ me, onRefresh }) {
         </div>
         {lastWork && <button type="button" className="goalLast" onClick={() => enter(lastWork.goal || 'video')}>이어서 하기 · <b>{lastWork.label}</b> <span aria-hidden="true">→</span></button>}
         <FontSize />
-        {!standalone && <p className="hint" style={{ margin: 0 }}>📱 <b>홈 화면에 추가</b>해 두면 앱처럼 열리고 로그인이 오래 유지돼요. (아이폰: 사파리 아래 공유 버튼 → 홈 화면에 추가 · 안드로이드: 크롬 ⋮ → 홈 화면에 추가)</p>}
         <p className="aiNote">ℹ️ 자막·목소리·글은 AI(제미나이)가 만들어요. 이름·날짜·가격은 한 번 더 확인해 주세요.</p>
         <span className="hint">
           <a href="/me" className="linkBtn">내 정보·탈퇴</a> · <button type="button" className="linkBtn" onClick={logout}>로그아웃</button>
