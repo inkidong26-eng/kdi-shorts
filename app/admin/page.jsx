@@ -29,7 +29,7 @@ export default function Admin() {
     try {
       const r = await fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const j = await r.json();
-      if (!j.ok) setErr(j.error || '처리하지 못했어요.'); else { setMsg(j.n != null ? `✓ ${j.n}명에게 처리했어요.` : '✓ 처리했어요.'); await load(q); }
+      if (!j.ok) setErr(j.error || '처리하지 못했어요.'); else { setMsg(j.message ? j.message : j.n != null ? `✓ ${j.n}명에게 처리했어요. (월 최대를 넘는 사람은 그만큼만)` : j.given != null ? `✓ ${j.given}회 추가했어요. 회원에게 메일로 알렸어요.` : '✓ 처리했어요.'); await load(q); }
     } catch { setErr('인터넷 연결을 확인해 주세요.'); } finally { setBusy(''); }
   }
 
@@ -46,12 +46,16 @@ export default function Admin() {
               <h2 style={{ margin: 0 }}>추가 요청 <span className={'tag' + (d.requests.length ? ' warn' : '')}>{d.requests.length}건</span></h2>
               {!d.requests.length && <p className="hint">기다리는 요청이 없어요.</p>}
               {d.requests.map((r) => (
-                <div key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', borderBottom: '1px solid var(--line)', padding: '8px 0' }}>
-                  <span style={{ flex: '1 1 220px' }}><b>{r.name || '(이름 없음)'}</b> · {r.email} <span className="hint">· {fmt(r.created_at)}</span></span>
-                  <button className="btn" style={{ background: 'var(--ind)', color: '#fff', border: 0, minHeight: 44 }} disabled={!!busy} onClick={() => act({ action: 'grant', userId: r.user_id, n: 3 }, 'g' + r.id)}>+3회 승인</button>
-                  <button className="btn" style={{ minHeight: 44 }} disabled={!!busy} onClick={() => act({ action: 'reject', requestId: r.id }, 'r' + r.id)}>거절</button>
+                <div key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', borderBottom: '1px solid var(--line)', padding: '10px 0' }}>
+                  <span style={{ flex: '1 1 240px' }}><b>{r.name || '(이름 없음)'}</b>{r.class_code ? ` · ${r.class_code} 수업` : ''} · {r.email}
+                    <br /><span className="hint">이번 달 {r.used} / {r.limit}회 사용 · {fmt(r.created_at)}{r.limit >= d.max ? ` · 이미 월 최대 ${d.max}회` : ''}</span>
+                    {r.note && <><br /><span style={{ color: 'var(--brown)', fontWeight: 700 }}>💬 {r.note}</span></>}</span>
+                  <button className="btn" style={{ background: 'var(--ind)', color: '#fff', border: 0, minHeight: 44 }} disabled={!!busy || r.limit >= d.max} onClick={() => act({ action: 'grant', userId: r.user_id, n: 3 }, 'g' + r.id)}>+3회 승인</button>
+                  <button className="btn" style={{ minHeight: 44 }} disabled={!!busy || r.limit >= d.max} onClick={() => act({ action: 'grant', userId: r.user_id, n: 1 }, 'h' + r.id)}>+1회</button>
+                  <button className="btn" style={{ minHeight: 44 }} disabled={!!busy} onClick={() => { if (confirm(`${r.name || '이 회원'}님의 요청을 거절할까요? 회원에게 메일로 알려요.`)) act({ action: 'reject', requestId: r.id }, 'r' + r.id); }}>거절</button>
                 </div>
               ))}
+              <p className="hint" style={{ margin: 0 }}>승인은 이 화면에서만 돼요(메일로는 안 돼요). 한 사람 한 달 최대 {d.max}회까지 줄 수 있어요.</p>
             </div>
             <div className="card">
               <h2 style={{ margin: 0 }}>수업별 <span className="tag">{(d.classes || []).length}개</span> <span className="hint">· 가입할 때 적은 수업 코드</span></h2>

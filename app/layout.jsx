@@ -24,10 +24,12 @@ export const viewport = { themeColor: '#08408C', width: 'device-width', initialS
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="ko">
+    <html lang="ko" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+        {/* 글자 크기 (보통·크게·아주 크게): 화면이 그려지기 전에 적용 */}
+        <script dangerouslySetInnerHTML={{ __html: "try{var f=localStorage.getItem('kdi-fs');if(f)document.documentElement.dataset.fs=f}catch(e){}" }} />
       </head>
       <body><KakaoEscape />{children}<SwRegister /></body>
     </html>
