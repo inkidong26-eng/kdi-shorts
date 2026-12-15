@@ -174,7 +174,7 @@ textarea{border-color:var(--line2)}
 #kitText{border:1px solid var(--line2);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;line-height:1.6;resize:vertical}
 .kitCopy{min-height:52px;font-weight:900;background:var(--ind);color:#fff;border:0}
 .kitTip{margin:0;font-size:14px;line-height:1.55;color:var(--sub);background:#FFF7EE;border-radius:10px;padding:10px 12px}
-#kitCard label.hint{display:block}#kitCount.over{color:#C0392B;font-weight:800}
+#kitCard label.hint{display:block}.kitFacts{margin:0;font-size:15px;line-height:1.5;color:#7A4A12;background:#FFF3D6;border-radius:10px;padding:8px 12px}.kitFacts:empty{display:none}#kitCount.over{color:#C0392B;font-weight:800}
 </style>
 </head>
 <body>
@@ -449,10 +449,12 @@ textarea{border-color:var(--line2)}
             <div class="row" id="pTpl"><span class="hint" style="width:44px">틀</span><button class="pill" data-v="premium">✨ 고급형</button><button class="pill" data-v="basic">기본 안내</button><button class="pill" data-v="invite">초대장</button><button class="pill" data-v="grid">메뉴판·격자</button></div>
             <div class="row" id="pFont"><span class="hint" style="width:44px">글씨</span><button class="pill" data-v="sans">고딕 (또렷)</button><button class="pill" data-v="serif">명조 (단정)</button></div>
             <div class="row" id="pSize"><span class="hint" style="width:44px">크기</span><button class="pill" data-v="a4">A4 (인쇄)</button><button class="pill" data-v="insta">인스타 3:4</button><button class="pill" data-v="story">세로 9:16 (스토리·릴스)</button><button class="pill" data-v="square">정사각형</button></div>
+            <div class="row" id="pWm"><span class="hint" style="width:44px">표시</span><button class="pill" data-v="1">KDI 표시 넣기</button><button class="pill" data-v="0">빼기</button></div>
           </div>
         </details>
         <div class="checkBox" id="checkPoster"></div>
         <div class="row"><button class="btn" id="posterPdf" style="flex:1;height:52px;font-weight:900">⬇ PDF 저장 (인쇄용)</button><button class="btn" id="posterPng" style="flex:1;height:52px;font-weight:900">🖼 그림 저장 (카톡용)</button></div>
+        <p class="kitFacts" id="posterFacts"></p>
         <p class="hint" style="margin:0">노란 점선은 미리보기에만 보여요. 저장한 파일에는 없어요.</p>
       </div>
     </section>
@@ -469,7 +471,9 @@ textarea{border-color:var(--line2)}
         <div class="row" style="gap:8px"><button class="btn kitSave" id="kitImgSave" type="button">🖼 이 그림 저장</button><button class="btn kitSave" id="kitVid" type="button" style="display:none">🎬 영상 저장·공유</button></div>
         <label class="hint" for="kitTitle" id="kitTitleLb" style="margin:6px 0 -4px">제목</label><input id="kitTitle" class="kitTitle" maxlength="60">
         <label class="hint" for="kitText" style="margin:6px 0 -4px">글 <span id="kitCount"></span></label><textarea id="kitText" rows="9" placeholder="위 [✨ 매체별 글 한 번에 받기]를 누르면 채워져요. 직접 써도 돼요."></textarea>
+        <p class="kitFacts" id="kitFacts"></p>
         <button class="btn kitCopy" id="kitCopy" type="button">📋 글 복사</button>
+        <div class="row" id="kitWm" style="align-items:center;gap:6px"><span class="hint">그림 아래 "KDI SHORTS로 만들었어요"</span><button class="pill" data-v="1">넣기</button><button class="pill" data-v="0">빼기</button></div>
         <p class="kitTip" id="kitTip"></p>
       </div>
     </section>
@@ -1168,7 +1172,13 @@ async function drawPoster(ps,preview){if(ps.font==='serif')await KDIPoster.loadS
   if(L0.url&&L0.mode==='qr'){try{await loadScriptOnce('/vendor/qrcode.js');qr=KDIPoster.qrCanvas(L0.url);}catch(e){}}
   if(L0.url&&L0.mode==='text')linkText=linkShort(L0.url);
   const bgImg=ps.tpl==='premium'?bgImgNow():null;
-  return KDIPoster.draw({...PDATA,...ps,preview,qr,linkText,pt:S.pt||{},bgImg});}
+  return KDIPoster.draw({...PDATA,...ps,preview,qr,linkText,pt:S.pt||{},bgImg,wm:wmOn()});}
+function wmOn(){try{return localStorage.getItem('kdi-wm')!=='0';}catch(e){return true;}}
+function wmUi(){const v=wmOn()?'1':'0';document.querySelectorAll('#pWm .pill,#kitWm .pill').forEach(b=>b.classList.toggle('on',b.dataset.v===v));}
+function wmSet(v){try{localStorage.setItem('kdi-wm',v);}catch(e){}wmUi();if(S.ps)pickPoster(S.ps,false);else if(typeof KIT!=='undefined'&&KIT&&KIT.seen)kitShow();}
+// 주소·전화 한 번 더 확인 (오타가 그림과 글에 그대로 들어가므로)
+function factsLine(){const a=$('sAddr').value.trim(),ph=$('sPhone').value.trim();if(!a&&!ph)return '';return '🔎 맞는지 한 번 더 봐 주세요 — '+[a&&('📍 '+a),ph&&('☎ '+ph)].filter(Boolean).join(' · ');}
+function factsUi(){const t=factsLine();['kitFacts','posterFacts'].forEach(id=>{const e=$(id);if(e)e.textContent=t;});}
 async function pickPoster(ps,save){const sizeChanged=S.ps&&S.ps.size!==ps.size;S.ps=ps;bgUi();if(sizeChanged&&PB.mode==='ai'&&PB.scenes&&!PB.edited)bgPromptLoad();
   document.querySelectorAll('#pTpl .pill').forEach(x=>x.classList.toggle('on',x.dataset.v===ps.tpl));
   document.querySelectorAll('#pFont .pill').forEach(x=>x.classList.toggle('on',x.dataset.v===ps.font));
@@ -1176,7 +1186,7 @@ async function pickPoster(ps,save){const sizeChanged=S.ps&&S.ps.size!==ps.size;S
   document.querySelectorAll('#posterThumbs button').forEach(b=>b.classList.toggle('on',b.dataset.k===JSON.stringify(ps)));
   $('posterImg').src=(await drawPoster(ps,true)).toDataURL('image/jpeg',0.82);
   if(save)try{localStorage.setItem(PS_KEY,JSON.stringify(ps));}catch(e){}
-  if(typeof KIT!=='undefined'&&KIT&&KIT.seen)kitShow();}
+  factsUi();if(typeof KIT!=='undefined'&&KIT&&KIT.seen)kitShow();}
 async function makePoster(){const m=$('posterMsg');m.textContent='포스터를 그리고 있어요…';$('posterGo').disabled=true;
   try{try{await document.fonts.load('900 60px "Noto Sans KR"');await document.fonts.load('700 40px "Noto Sans KR"');}catch(e){}
     PDATA=posterData();if(!S.pt)S.pt=ptLoad()||ptAuto();ptFields();
@@ -1218,7 +1228,7 @@ async function kitPs(){try{await document.fonts.load('900 60px "Noto Sans KR"');
   return S.ps||posterRecs(PDATA._real)[0];}
 async function kitDraw(){const c=KIT_CH[KIT.ch];const ps=await kitPs();
   return drawPoster({...ps,size:c.size},false);}
-async function kitShow(ch){if(ch)KIT.ch=ch;const c=KIT_CH[KIT.ch];
+async function kitShow(ch){if(ch)KIT.ch=ch;const c=KIT_CH[KIT.ch];factsUi();
   document.querySelectorAll('.kitTab').forEach(b=>{const on=b.dataset.ch===KIT.ch;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');});
   const t=KIT.t[KIT.ch]||{};$('kitTitle').style.display=$('kitTitleLb').style.display=c.title?'':'none';
   $('kitTitle').value=t.title||'';$('kitText').value=t.body||'';kitCount();$('kitTip').innerHTML=c.tip;
@@ -1252,7 +1262,9 @@ async function kitAi(){if(KIT.busy)return;const m=$('kitMsg');const d=posterData
     m.innerHTML=fl.length?`<span class="err">⚠ 광고에 쓰면 안 되는 표현이 있어요 → ${fl.join(' / ')} · 고쳐서 올려 주세요.</span>`:'✓ 4곳 글이 준비됐어요. 탭을 바꿔 가며 [글 복사]를 눌러 주세요. [대괄호] 칸은 직접 채워 주세요.';
     await kitShow();
   }catch(e){m.innerHTML='<span class="err">인터넷 연결을 확인하고 다시 눌러 주세요.</span>';}finally{KIT.busy=false;$('kitAi').disabled=false;}}
-function initKit(){if(!$('kitCard'))return;kitLoad();
+function initKit(){document.querySelectorAll('#pWm .pill,#kitWm .pill').forEach(b=>b.onclick=()=>wmSet(b.dataset.v));wmUi();
+  ['sAddr','sPhone'].forEach(id=>{const e=$(id);if(e)e.addEventListener('input',factsUi);});factsUi();
+  if(!$('kitCard'))return;kitLoad();
   document.querySelectorAll('.kitTab').forEach(b=>b.onclick=()=>kitShow(b.dataset.ch));
   $('kitAi').onclick=kitAi;$('kitImgSave').onclick=kitImgSave;$('kitCopy').onclick=kitCopy;$('kitVid').onclick=()=>{if($('share').style.display!=='none')$('share').click();else $('dl').click();};
   const keep=()=>{KIT.t[KIT.ch]={title:$('kitTitle').value,body:$('kitText').value};kitSave();kitCount();};

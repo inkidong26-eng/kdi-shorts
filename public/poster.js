@@ -58,7 +58,8 @@
   }
   const sizeOf = (el) => ({ w: el.naturalWidth || el.videoWidth || el.width || 1, h: el.naturalHeight || el.videoHeight || el.height || 1 });
   // 칸 크기에 비해 사진 해상도가 모자라면 인쇄 때 흐릴 수 있음
-  const tooSmall = (el, w, h) => { const s = sizeOf(el); return Math.max(w / s.w, h / s.h) > 1.05; };
+  let SMALL_K = 1.05; // 인쇄(A4)는 조금만 키워도 경고, 휴대폰용 크기는 1.5배 넘게 키울 때만
+  const tooSmall = (el, w, h) => { const s = sizeOf(el); return Math.max(w / s.w, h / s.h) > SMALL_K; };
 
   // 사진을 칸에 꽉 차게(가운데 기준) 그림. gray면 흑백, mark면 흐릴 수 있는 사진에 노란 표시(미리보기 전용)
   function photo(ctx, el, x, y, w, h, r, gray, mark, font) {
@@ -73,7 +74,7 @@
     ctx.restore();
     if (mark && tooSmall(el, w, h)) {
       ctx.save(); ctx.setLineDash([18, 12]); ctx.lineWidth = 8; ctx.strokeStyle = '#F5B800'; round(ctx, x + 4, y + 4, w - 8, h - 8, r); ctx.stroke();
-      ctx.setLineDash([]); ctx.font = `700 28px ${font}`; const t = '⚠ 사진이 작아 흐릴 수 있어요'; const tw = ctx.measureText(t).width + 28;
+      ctx.setLineDash([]); ctx.textAlign = 'left'; ctx.font = `700 28px ${font}`; const t = '⚠ 사진이 작아 흐릴 수 있어요'; const tw = ctx.measureText(t).width + 28;
       ctx.fillStyle = '#F5B800'; round(ctx, x + 16, y + 16, tw, 46, 12); ctx.fill(); ctx.fillStyle = '#222'; ctx.textBaseline = 'middle'; ctx.fillText(t, x + 30, y + 40);
       ctx.restore(); ctx.textBaseline = 'alphabetic';
     }
@@ -119,7 +120,9 @@
     const tl = wrap(ctx, o.title || o.name || '', W - 140, sq ? 1 : 2); const lh = sq ? 88 : 112;
     tl.forEach((l, i) => ctx.fillText(l, 70, y + lh - 18 + i * lh)); y += lh * tl.length + 22;
     const ph = o.photos; const small = sq ? [] : ph.slice(1, 4);
-    const mainH = sq ? 400 : small.length ? 600 : 720;
+    let mainH = sq ? 400 : small.length ? 600 : 720;
+    const boxH0 = sq ? 200 : 240; const footY0 = H - boxH0 - 50; const nPts = Math.min(o.points.length, sq ? 2 : 3);
+    if (ph[0] && !sq) { const slack = footY0 - 16 - (y + mainH + 22 + (small.length ? 228 : 0)) - nPts * 124 - 10; if (slack > 0) mainH += Math.min(slack, 520); }
     if (ph[0]) { photo(ctx, ph[0], 70, y, W - 140, mainH, 26, o.gray, o.preview, font); y += mainH + 22; }
     if (small.length) { const gap = 18, sw = (W - 140 - gap * (small.length - 1)) / small.length;
       small.forEach((el, i) => photo(ctx, el, 70 + i * (sw + gap), y, sw, 200, 18, o.gray, o.preview, font)); y += 200 + 28; }
@@ -364,18 +367,20 @@
   function draw(opts) {
     const o = { ...opts, points: (opts.points || []).filter(Boolean), photos: (opts.photos || []).filter(Boolean) };
     const [W, H] = SIZES[o.size] || SIZES.a4;
+    SMALL_K = (o.size || 'a4') === 'a4' ? 1.05 : 1.5;
     const c0 = PAL[o.purpose === 'memorial' ? 'memorial' : (o.mood && PAL[o.mood] ? o.mood : 'shop')];
     const c = { bg: c0[0], dark: c0[1], acc: c0[2], card: c0[3] };
     o.gray = o.purpose === 'memorial';
     const font = FONTS[o.font] || FONTS.sans;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d'); ctx.fillStyle = c.bg; ctx.fillRect(0, 0, W, H);
-    if (o.size === 'kakao' || o.size === 'daangn') { photoCard(ctx, o, W, H, c, font); return cv; }
+    if (o.size === 'kakao' || o.size === 'daangn') { photoCard(ctx, o, W, H, c, font); if (o.wm !== false) { ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.font = `500 20px ${FONTS.sans}`; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic'; ctx.fillText('KDI SHORTS로 만들었어요', W - 24, H - 16); ctx.textAlign = 'left'; } return cv; }
     if (o.tpl === 'premium') premium(ctx, o, W, H, font);
     else {
       if (o.tpl !== 'invite') { ctx.fillStyle = c.acc; ctx.fillRect(0, 0, W, 16); }
       ({ invite, grid }[o.tpl] || basic)(ctx, o, W, H, c, font);
     }
+    if (o.wm === false) { ctx.textAlign = 'left'; return cv; }
     ctx.fillStyle = o.tpl === 'premium' && (THEMES[o.theme] || THEMES.gold).dark && o.purpose !== 'memorial' ? 'rgba(255,255,255,0.45)' : '#999'; ctx.font = `500 22px ${FONTS.sans}`;
     if (o.tpl === 'premium') { ctx.textAlign = 'center'; ctx.fillText('KDI SHORTS로 만들었어요', W / 2, H - 6); } else { ctx.textAlign = 'right'; ctx.fillText('KDI SHORTS로 만들었어요', W - 64, H - 18); }
     ctx.textAlign = 'left';
