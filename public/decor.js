@@ -61,11 +61,13 @@
     const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
     v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,' + (a || 0.35) + ')'); g.fillStyle = v; g.fillRect(0, 0, W, H);
   }
-  // cheap soft blur: draw small, scale up
+  // smooth blur on every phone: shrink step by step, then grow back step by step (no blocky squares)
   function blurBg(g, img, W, H, look) {
-    const s = mk(W / 24, H / 24), sg = s.getContext('2d'); cover(sg, img, 0, 0, s.width, s.height);
-    if (look) grade(s, look);
-    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(s, 0, 0, W, H);
+    const base = mk(W / 2, H / 2); cover(base.getContext('2d'), img, 0, 0, base.width, base.height); if (look) grade(base, look);
+    let cur = base; const steps = [];
+    while (cur.width > W / 32 && cur.width > 8) { const n = mk(cur.width / 2, cur.height / 2), ng = n.getContext('2d'); ng.imageSmoothingQuality = 'high'; ng.drawImage(cur, 0, 0, n.width, n.height); steps.push(cur); cur = n; }
+    while (steps.length) { const t = steps.pop(), n = mk(t.width, t.height), ng = n.getContext('2d'); ng.imageSmoothingEnabled = true; ng.imageSmoothingQuality = 'high'; ng.drawImage(cur, 0, 0, n.width, n.height); cur = n; }
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(cur, 0, 0, W, H);
   }
 
   function build(img, look, W, H) {
@@ -77,6 +79,13 @@
       const k = Math.min(1, 1600 / Math.max(iw, ih)); const c = mk(iw * k, ih * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); grade(c, 'lite'); return c;
     }
     const c = mk(W, H), g = c.getContext('2d'); const port = H >= W;
+    if (look === 'whole' || look === 'whole-lite') { // whole photo on a smooth blurred copy of itself (instead of the engine's bars)
+      blurBg(g, img, W, H, look === 'whole-lite' ? 'lite' : null); g.fillStyle = 'rgba(15,12,10,0.22)'; g.fillRect(0, 0, W, H);
+      const k = Math.min(W / iw, (H * 0.9) / ih), dw = iw * k, dh = ih * k, x = (W - dw) / 2, y = (H - dh) / 2;
+      g.save(); g.shadowColor = 'rgba(0,0,0,0.35)'; g.shadowBlur = Math.min(W, H) * 0.03; g.drawImage(img, x, y, dw, dh); g.restore();
+      if (look === 'whole-lite') grade(c, 'lite', Math.round(x), Math.round(y), Math.round(dw), Math.round(dh));
+      return c;
+    }
     if (look === 'warm' || look === 'cool' || look === 'vivid' || look === 'soft' || look === 'duo') {
       cover(g, img, 0, 0, W, H); grade(c, look); vignette(g, W, H, look === 'soft' ? 0.18 : 0.32); return c;
     }
