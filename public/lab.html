@@ -460,6 +460,9 @@ textarea{border-color:var(--line2)}
         </div>
         <details id="posterMore"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">🎨 더 바꾸기 (틀·글씨·크기)</summary>
           <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
+            <div class="row" id="pLook"><span class="hint" style="width:44px">색감</span><button class="pill" data-v="orig">원본</button><button class="pill" data-v="vivid">선명하게</button><button class="pill" data-v="warm">따뜻한 색</button><button class="pill" data-v="cool">시원한 색</button><button class="pill" data-v="duo">세피아</button><button class="pill" data-v="soft">부드럽게</button></div>
+            <div class="row" id="pShape"><span class="hint" style="width:44px">모양</span><button class="pill" data-v="basic">기본</button><button class="pill" data-v="circle">⭕ 둥근 액자</button><button class="pill" data-v="card">📷 사진 카드</button><button class="pill" data-v="split">✂️ 두 컷</button><button class="pill" data-v="grid">🔲 네 칸</button></div>
+            <p class="hint" style="margin:0" id="pDecorOff"></p>
             <div class="row" id="pTpl"><span class="hint" style="width:44px">틀</span><button class="pill" data-v="premium">✨ 고급형</button><button class="pill" data-v="basic">기본 안내</button><button class="pill" data-v="invite">초대장</button><button class="pill" data-v="grid">메뉴판·격자</button></div>
             <div class="row" id="pFont"><span class="hint" style="width:44px">글씨</span><button class="pill" data-v="sans">고딕 (또렷)</button><button class="pill" data-v="serif">명조 (단정)</button></div>
             <div class="row" id="pSize"><span class="hint" style="width:44px">크기</span><button class="pill" data-v="a4">A4 (인쇄)</button><button class="pill" data-v="insta">인스타 3:4</button><button class="pill" data-v="story">세로 9:16 (스토리·릴스)</button><button class="pill" data-v="square">정사각형</button></div>
@@ -509,7 +512,7 @@ textarea{border-color:var(--line2)}
 <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js"></script>
 <script src="/engine/engine.js"></script>
 <script src="/engine/music.js"></script>
-<script src="/decor.js?v=2"></script>
+<script src="/decor.js?v=3"></script>
 <script src="/engine/voices.js"></script>
 <script src="/poster.js"></script>
 <script>
@@ -907,7 +910,7 @@ window.__setLen15=()=>{setLen(15);try{$('lenR').value=15;}catch(e){}};
 $('lenR').addEventListener('input',()=>{S.len=clampLen(+$('lenR').value);showLen();});
 $('lenR').addEventListener('change',()=>setLen(+$('lenR').value));
 $('lenRecBtn').onclick=()=>setLen(recLen());$('lenMinus').onclick=()=>setLen(S.len-5);$('lenPlus').onclick=()=>setLen(S.len+5);
-decorUi();document.querySelectorAll('#decor .pill').forEach(b=>b.onclick=()=>{S.decor=b.dataset.v==='1';try{localStorage.setItem('kdi-decor',S.decor?'1':'0');}catch(e){}decorUi();apply(false);});
+decorUi();document.querySelectorAll('#decor .pill').forEach(b=>b.onclick=()=>{S.decor=b.dataset.v==='1';try{localStorage.setItem('kdi-decor',S.decor?'1':'0');}catch(e){}decorUi();apply(false);if(S.ps)pickPoster(S.ps,false);});
 document.querySelectorAll('#fits .pill').forEach(b=>b.onclick=()=>{document.querySelectorAll('#fits .pill').forEach(x=>x.classList.remove('on'));b.classList.add('on');S.fit=b.dataset.f;apply(false);});
 function thumbs(){$('thumbs').innerHTML=S.media.map((m,i)=>(m.kind==='photo'?`<div style="background-image:url('${m.el.src}')">`:`<div><video src="${m.url}#t=0.5" muted playsinline preload="metadata"></video><i>${m.ai?'✨':'🎬'} ${fmt(m.dur)}</i>`)
   +`<span class="no">${i+1}</span><button type="button" class="del" data-i="${i}" aria-label="${i+1}번 ${m.kind==='photo'?'사진':'영상'} 빼기" title="빼기">×</button>`
@@ -1008,7 +1011,7 @@ $('photoBtn').onclick=()=>$('photos').click();$('logoBtn').onclick=()=>$('logo')
 $('logo').onchange=async(e)=>{stop();S.logo=e.target.files[0]?await loadImg(e.target.files[0]):null;rebuild();};
 ['sName','sPhone','sAddr','sLine'].forEach(id=>$(id).addEventListener('input',()=>apply(false)));
 $('script').addEventListener('input',()=>{saveScript();apply(S.narrOn&&!S.playing);});
-$('capEx').onclick=fillExample;$('posterGo').onclick=makePoster;initPremium();setTimeout(initKit,0);posterOpt('pTpl','tpl');posterOpt('pFont','font');posterOpt('pSize','size');$('posterPdf').onclick=()=>savePoster('pdf');$('posterPng').onclick=()=>savePoster('png');$('aiWrite').onclick=aiWrite;$('capUser').onclick=()=>fillBlanks(USER,'앞 화면 글');
+$('capEx').onclick=fillExample;$('posterGo').onclick=makePoster;initPremium();setTimeout(initKit,0);posterOpt('pTpl','tpl');posterOpt('pFont','font');posterOpt('pSize','size');posterOpt('pLook','look');posterOpt('pShape','shape');$('posterPdf').onclick=()=>savePoster('pdf');$('posterPng').onclick=()=>savePoster('png');$('aiWrite').onclick=aiWrite;$('capUser').onclick=()=>fillBlanks(USER,'앞 화면 글');
 ['click','keyup'].forEach(ev=>$('script').addEventListener(ev,jumpToLine));
 // 고른 소리 파일 빼기
 // 배경음: 직접 고른 파일 > 공유로 받은 파일 > 분위기별 기본 배경음
@@ -1196,7 +1199,8 @@ function posterRecs(nPhotos){const ev=S.purpose==='event'||S.purpose==='memorial
   r=[{tpl:'premium',font:'sans',theme:th[0]},...(S.purpose==='memorial'?[]:[{tpl:'premium',font:'sans',theme:th[1]}]),...r].slice(0,3);
   const p=posterPref();if(p&&p.tpl){const k=x=>x.tpl+'|'+(x.font||'sans')+'|'+(x.theme||'');r=[{tpl:p.tpl,font:p.font||'sans',theme:p.theme},...r.filter(x=>k(x)!==k({tpl:p.tpl,font:p.font||'sans',theme:p.theme}))].slice(0,3);}
   const sz=(posterPref()||{}).size||'story';
-  return r.map(x=>({...x,size:x.tpl==='premium'?sz:(sz==='story'?'a4':sz)}));}
+  const mix=S.decor?(S.purpose==='memorial'?[{look:'orig',shape:'basic'},{look:'soft',shape:'card'},{look:'duo',shape:'basic'}]:[{look:'warm',shape:'basic'},{look:'vivid',shape:'circle'},{look:'orig',shape:'card'}]):[{},{},{}];
+  return r.map((x,k)=>({look:'orig',shape:'basic',...(p&&p.tpl&&k===0?{look:p.look||'orig',shape:p.shape||'basic'}:mix[k]||{}),...x,size:x.tpl==='premium'?sz:(sz==='story'?'a4':sz)}));}
 function posterName(){const d=new Date();const z=(x)=>String(x).padStart(2,'0');return 'KDI_poster_'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'_'+z(d.getHours())+z(d.getMinutes());}
 // ===== 고급형 포스터: 글 칸 · 바탕(색·내 사진·AI 배경) =====
 const PT_KEY='kdi-poster-pt',PT_F=[['badge','맨 위 꼬리표','예: 원데이 특강'],['title','큰 제목','예: 행복과 성취의'],['hl','크게 강조할 말','예: 동행'],['sub','부제','예: 인생 2막 설계'],['date','날짜','예: 2026. 12. 1. (화)'],['time','시간','예: 14:00–17:00'],['place','장소','예: 성정우체국 3층'],['items','준비물·추가 안내','예: 준비물: 노트북'],['n1','오른쪽 안내 (큰 글)','예: 10분 전 입실'],['n1s','오른쪽 안내 (작은 글)','예: 14시 정각에 시작'],['n2','오른쪽 두 번째 안내','예: 처음 오셔도 좋아요'],['cta','아래 띠 문구','예: 교육을 신청해 주세요'],['foot','맨 아래 한 줄','예: 많은 참여 바랍니다'],['logo','맨 위 이름','예: Life Re:Design']];
@@ -1275,7 +1279,9 @@ async function drawPoster(ps,preview){if(ps.font==='serif')await KDIPoster.loadS
   if(L0.url&&L0.mode==='qr'){try{await loadScriptOnce('/vendor/qrcode.js');qr=KDIPoster.qrCanvas(L0.url);}catch(e){}}
   if(L0.url&&L0.mode==='text')linkText=linkShort(L0.url);
   const bgImg=ps.tpl==='premium'?bgImgNow():null;
-  return KDIPoster.draw({...PDATA,...ps,preview,qr,linkText,pt:S.pt||{},bgImg,wm:wmOn()});}
+  const look=S.decor&&window.KDIDecor&&ps.look&&ps.look!=='orig'?ps.look:'orig';const shape=S.decor?(ps.shape||'basic'):'basic';
+  const photos=look==='orig'?PDATA.photos:(PDATA.photos||[]).map(el=>KDIDecor.make(el,'g-'+look,0,0)||el);
+  return KDIPoster.draw({...PDATA,...ps,photos,shape,preview,qr,linkText,pt:S.pt||{},bgImg,wm:wmOn()});}
 function wmOn(){try{return localStorage.getItem('kdi-wm')!=='0';}catch(e){return true;}}
 function wmUi(){const v=wmOn()?'1':'0';document.querySelectorAll('#pWm .pill,#kitWm .pill').forEach(b=>b.classList.toggle('on',b.dataset.v===v));}
 function wmSet(v){try{localStorage.setItem('kdi-wm',v);}catch(e){}wmUi();if(S.ps)pickPoster(S.ps,false);else if(typeof KIT!=='undefined'&&KIT&&KIT.seen)kitShow();}
@@ -1286,6 +1292,9 @@ async function pickPoster(ps,save){const sizeChanged=S.ps&&S.ps.size!==ps.size;S
   document.querySelectorAll('#pTpl .pill').forEach(x=>x.classList.toggle('on',x.dataset.v===ps.tpl));
   document.querySelectorAll('#pFont .pill').forEach(x=>x.classList.toggle('on',x.dataset.v===ps.font));
   document.querySelectorAll('#pSize .pill').forEach(x=>x.classList.toggle('on',x.dataset.v===ps.size));
+  document.querySelectorAll('#pLook .pill').forEach(x=>{x.classList.toggle('on',x.dataset.v===(ps.look||'orig'));x.disabled=!S.decor;});
+  document.querySelectorAll('#pShape .pill').forEach(x=>{x.classList.toggle('on',x.dataset.v===(ps.shape||'basic'));x.disabled=!S.decor;});
+  if($('pDecorOff'))$('pDecorOff').textContent=S.decor?'':'사진 꾸미기가 꺼져 있어 원본 그대로 나와요. (3번 칸에서 켤 수 있어요)';
   document.querySelectorAll('#posterThumbs button').forEach(b=>b.classList.toggle('on',b.dataset.k===JSON.stringify(ps)));
   $('posterImg').src=(await drawPoster(ps,true)).toDataURL('image/jpeg',0.82);
   if(save)try{localStorage.setItem(PS_KEY,JSON.stringify(ps));}catch(e){}
@@ -1330,7 +1339,7 @@ async function kitPs(){try{await document.fonts.load('900 60px "Noto Sans KR"');
   PDATA=posterData();if(!S.pt)S.pt=ptLoad()||ptAuto();
   return S.ps||posterRecs(PDATA._real)[0];}
 async function kitDraw(){const c=KIT_CH[KIT.ch];const ps=await kitPs();
-  return drawPoster({...ps,size:c.size},false);}
+  return drawPoster({...ps,size:c.size,...(c.size==='daangn'?{look:'orig',shape:'basic'}:{})},false);}
 async function kitShow(ch){if(ch)KIT.ch=ch;const c=KIT_CH[KIT.ch];factsUi();
   document.querySelectorAll('.kitTab').forEach(b=>{const on=b.dataset.ch===KIT.ch;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');});
   const t=KIT.t[KIT.ch]||{};$('kitTitle').style.display=$('kitTitleLb').style.display=c.title?'':'none';

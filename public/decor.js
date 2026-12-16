@@ -70,6 +70,9 @@
 
   function build(img, look, W, H) {
     const [iw, ih] = dims(img);
+    if (look.indexOf('g-') === 0) { // same shape as the photo with a color grade (posters): g-warm g-cool g-vivid g-duo g-soft
+      const k = Math.min(1, 2000 / Math.max(iw, ih)); const c = mk(iw * k, ih * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); grade(c, look.slice(2)); return c;
+    }
     if (look === 'lite') { // same shape as the photo, gently brightened (max 1600 px)
       const k = Math.min(1, 1600 / Math.max(iw, ih)); const c = mk(iw * k, ih * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); grade(c, 'lite'); return c;
     }

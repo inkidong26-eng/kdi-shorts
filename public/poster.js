@@ -62,7 +62,35 @@
   const tooSmall = (el, w, h) => { const s = sizeOf(el); return Math.max(w / s.w, h / s.h) > SMALL_K; };
 
   // 사진을 칸에 꽉 차게(가운데 기준) 그림. gray면 흑백, mark면 흐릴 수 있는 사진에 노란 표시(미리보기 전용)
+  // main photo shape (set per draw): basic | circle | card | split | grid
+  let SHAPE = 'basic', SHAPE_DONE = false;
+  function coverF(ctx, el, x, y, w, h, fx, fy, z) {
+    const s = sizeOf(el); const k = Math.max(w / s.w, h / s.h) * (z || 1); const dw = s.w * k, dh = s.h * k;
+    let dx = x + w / 2 - dw * fx, dy = y + h / 2 - dh * fy; dx = Math.min(x, Math.max(x + w - dw, dx)); dy = Math.min(y, Math.max(y + h - dh, dy));
+    ctx.drawImage(el, dx, dy, dw, dh);
+  }
+  function shaped(ctx, el, x, y, w, h, r) {
+    const m = Math.min(w, h);
+    if (SHAPE === 'circle') {
+      const d = m * 0.92, cx = x + w / 2, cy = y + h / 2;
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, d / 2, 0, Math.PI * 2); ctx.clip(); coverF(ctx, el, cx - d / 2, cy - d / 2, d, d, 0.5, 0.5, 1); ctx.restore();
+      ctx.save(); ctx.strokeStyle = '#E9A66B'; ctx.lineWidth = Math.max(6, d * 0.025); ctx.beginPath(); ctx.arc(cx, cy, d / 2 + ctx.lineWidth * 1.4, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    } else if (SHAPE === 'card') {
+      const pad = m * 0.07, bw = w - pad * 2, bh = h - pad * 2, b = m * 0.03;
+      ctx.save(); ctx.translate(x + w / 2, y + h / 2); ctx.rotate(-0.035);
+      ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 12; ctx.fillStyle = '#fff'; round(ctx, -bw / 2, -bh / 2, bw, bh, 8); ctx.fill(); ctx.shadowColor = 'transparent';
+      ctx.save(); round(ctx, -bw / 2 + b, -bh / 2 + b, bw - b * 2, bh - b * 3.2, 4); ctx.clip(); coverF(ctx, el, -bw / 2 + b, -bh / 2 + b, bw - b * 2, bh - b * 3.2, 0.5, 0.5, 1); ctx.restore();
+      ctx.restore();
+    } else if (SHAPE === 'split') {
+      const gap = m * 0.025, side = w >= h; const bx = side ? [[x, y, (w - gap) / 2, h, 0.3, 0.5], [x + (w + gap) / 2, y, (w - gap) / 2, h, 0.7, 0.5]] : [[x, y, w, (h - gap) / 2, 0.5, 0.3], [x, y + (h + gap) / 2, w, (h - gap) / 2, 0.5, 0.7]];
+      bx.forEach(([bx0, by0, bw, bh, fx, fy]) => { ctx.save(); round(ctx, bx0, by0, bw, bh, r); ctx.clip(); coverF(ctx, el, bx0, by0, bw, bh, fx, fy, 1.25); ctx.restore(); });
+    } else if (SHAPE === 'grid') {
+      const gap = m * 0.025, cw = (w - gap) / 2, ch = (h - gap) / 2; const F = [[0.35, 0.35], [0.65, 0.35], [0.35, 0.65], [0.65, 0.65]];
+      F.forEach(([fx, fy], k) => { const cx = x + (k % 2) * (cw + gap), cy = y + Math.floor(k / 2) * (ch + gap); ctx.save(); round(ctx, cx, cy, cw, ch, r * 0.6); ctx.clip(); coverF(ctx, el, cx, cy, cw, ch, fx, fy, 1.2); ctx.restore(); });
+    }
+  }
   function photo(ctx, el, x, y, w, h, r, gray, mark, font) {
+    if (SHAPE !== 'basic' && !SHAPE_DONE && !gray) { SHAPE_DONE = true; shaped(ctx, el, x, y, w, h, r); if (mark && tooSmall(el, w, h)) { /* shapes crop or shrink: no blur warning box */ } return; }
     const s = sizeOf(el); const k = Math.max(w / s.w, h / s.h); const dw = s.w * k, dh = s.h * k;
     ctx.save(); round(ctx, x, y, w, h, r); ctx.clip();
     ctx.drawImage(el, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
@@ -368,6 +396,7 @@
     const o = { ...opts, points: (opts.points || []).filter(Boolean), photos: (opts.photos || []).filter(Boolean) };
     const [W, H] = SIZES[o.size] || SIZES.a4;
     SMALL_K = (o.size || 'a4') === 'a4' ? 1.05 : 1.5;
+    SHAPE = ['circle', 'card', 'split', 'grid'].includes(o.shape) ? o.shape : 'basic'; SHAPE_DONE = false;
     const c0 = PAL[o.purpose === 'memorial' ? 'memorial' : (o.mood && PAL[o.mood] ? o.mood : 'shop')];
     const c = { bg: c0[0], dark: c0[1], acc: c0[2], card: c0[3] };
     o.gray = o.purpose === 'memorial';
