@@ -14,18 +14,25 @@ export function productName(line, fallback) {
   return fallback || '';
 }
 
-export default function GeminiHelper({ industry, defaultProduct, product, name, aspect, onPaste }) {
-  const scenes = sceneList(industry);
+// 제품 모양이 그대로여야 하는 업종: 내 사진 같이 올리기를 처음부터 켜 둠
+const PRODUCT_KINDS = ['food', 'cosmetics', 'farm', 'shop'];
+
+export default function GeminiHelper({ industry, sub, goal, indName, defaultProduct, product, name, aspect, onPaste }) {
+  const scenes = sceneList(industry, sub);
   const ev = isEventKind(industry);
+  const productKind = !ev && PRODUCT_KINDS.includes(industry);
   const [open, setOpen] = useState(false);
   const [scene, setScene] = useState(scenes[0][0]);
-  useEffect(() => { if (!scenes.some(([k]) => k === scene)) setScene(scenes[0][0]); }, [industry]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [withPhoto, setWithPhoto] = useState(false);
+  useEffect(() => { setScene(scenes[0][0]); }, [industry, sub]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const [withPhoto, setWithPhoto] = useState(productKind);
+  useEffect(() => { setWithPhoto(productKind); }, [industry]); // eslint-disable-line react-hooks/exhaustive-deps
   const [text, setText] = useState('');
   const [done, setDone] = useState('');
 
   useEffect(() => { try { setOpen(localStorage.getItem('kdi-gemini-open') === '1'); } catch (e) { /* 저장소 없음 */ } }, []);
-  useEffect(() => { setText(makePrompt({ industry, scene, product: productName(product, defaultProduct), aspect, withPhoto, defaultProduct })); setDone(''); }, [industry, scene, product, name, aspect, withPhoto, defaultProduct]);
+  useEffect(() => { setText(makePrompt({ industry, sub, scene, goal, product: productName(product, defaultProduct), aspect, withPhoto, defaultProduct })); setDone(''); }, [industry, sub, scene, goal, product, name, aspect, withPhoto, defaultProduct]);
+  const cur = scenes.find(([k]) => k === scene) || scenes[0];
 
   const toggle = () => { const v = !open; setOpen(v); try { localStorage.setItem('kdi-gemini-open', v ? '1' : '0'); } catch (e) { /* 저장소 없음 */ } };
 
@@ -39,18 +46,20 @@ export default function GeminiHelper({ industry, defaultProduct, product, name, 
   return (
     <div className="gem">
       <button type="button" className="gemHead" aria-expanded={open} onClick={toggle}>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Icon name="spark" size={20} style={{ color: '#7A5AF8' }} />Gemini로 AI 이미지 만들기 <small>(무료 · 내 구글 계정)</small></span>
+        <span className="gemTitle"><Icon name="spark" size={20} style={{ color: '#7A5AF8', flex: 'none' }} /><span>Gemini로 AI 이미지 만들기<small>무료 · 내 구글 계정 · {goal === 'poster' ? '포스터용 사진' : '영상용 장면'}</small></span></span>
         <span aria-hidden="true">{open ? '▲' : '▼'}</span>
       </button>
       {open && (
         <div className="gemBody">
-          <span className="gemLabel">① 어떤 장면이 필요하세요?</span>
+          <span className="gemLabel">① {indName ? `${indName}에 어울리는 장면` : '어떤 장면이 필요하세요?'}</span>
           <div className="row">
             {scenes.map(([k, l]) => (
               <button key={k} type="button" className={'pill' + (scene === k ? ' on' : '')} aria-pressed={scene === k} onClick={() => setScene(k)}>{l}</button>
             ))}
           </div>
+          {cur && cur[2] && <p className="gemDesc">👉 {cur[1]}: {cur[2]}</p>}
           <label className="gemCheck"><input type="checkbox" checked={withPhoto} onChange={(e) => setWithPhoto(e.target.checked)} /> {ev ? '내 사진을 Gemini에 같이 올릴게요 (장소·분위기 살리기)' : '내 사진을 Gemini에 같이 올릴게요 (제품·공간 그대로, 배경만 바꾸기)'}</label>
+          {withPhoto && !ev && <p className="gemDesc">📎 Gemini 입력칸의 <b>＋</b>를 눌러 내 {productKind ? '제품' : '가게'} 사진을 함께 올려 주세요. 제품 모양은 그대로, 배경만 바뀌어요. 사진이 없으면 체크를 끄세요.</p>}
           <span className="gemLabel">② 프롬프트 <small className="hint">(고른 업종·장면으로 자동 작성 · 고쳐 써도 돼요)</small></span>
           <textarea className="gemText" rows={6} value={text} onChange={(e) => setText(e.target.value)} aria-label="Gemini에 보낼 프롬프트" />
           <button type="button" className="btn gemGo" onClick={copyAndOpen}><Icon name="copy" size={18} />복사하고 Gemini 열기<Icon name="external" size={16} /></button>

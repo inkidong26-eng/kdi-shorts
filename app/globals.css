@@ -273,3 +273,8 @@ html[data-fs="1"] .fsz{zoom:1.12}html[data-fs="2"] .fsz{zoom:1.25}
 /* 아주 크게: 시작 버튼 위아래로 · 홈 화면 추가 안내 */
 html[data-fs="2"] .fsz .act .actBtns{grid-template-columns:1fr}
 .homeTip{margin:0;font-size:15px;line-height:1.55;color:var(--sub)}.homeTip b{color:var(--ink)}
+
+/* Gemini 도우미 제목·장면 설명 */
+.gemTitle{display:flex;align-items:center;gap:8px;text-align:left;min-width:0}
+.gemTitle small{display:block;font-weight:600;color:var(--sub);font-size:13px;margin-top:2px}
+.gemDesc{margin:0;font-size:14.5px;line-height:1.5;color:#5A3E2B;background:#FFF7EE;border-radius:10px;padding:8px 12px}
