@@ -93,6 +93,41 @@
         if (k % 8 === 0) tone(oc, out, 'sine', c[0], t, b * 7, 0.18, 0.05);
         if (k % 2 === 1) hat(oc, out, t, 0.015, 0.08);
       }
+    } else if (mood === 'dance') { // dance: 124 BPM four-on-the-floor, offbeat hats, pumping octave bass, chord stabs (events, openings)
+      const B = 60 / 124, ch = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]];
+      const lp = oc.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200; lp.connect(out);
+      for (let bar = 0, t0 = 0; t0 < total; bar++, t0 += B * 4) {
+        const c = ch[Math.floor(bar / 2) % 4];
+        for (let k = 0; k < 8; k++) { const t = t0 + k * B / 2; if (t >= total) break;
+          if (k % 2 === 0) kick(oc, out, t, 0.24); else { hat(oc, out, t, 0.05, 0.09); tone(oc, out, 'triangle', c[0] - 12, t, B * 0.4, 0.17, 0.005); tone(oc, out, 'sine', c[0] - 24, t, B * 0.4, 0.12, 0.005); }
+          if (k === 2 || k === 6) clap(oc, out, t, 0.13);
+          if (k === 3 || k === 6) c.forEach((m) => tone(oc, lp, 'square', m + 12, t, B * 0.3, 0.035, 0.005)); }
+        if (bar % 2 === 1) [79, 76, 0, 74, 76, 0, 72, 0].forEach((m, k) => { const t = t0 + k * B / 2; if (m && t < total) tone(oc, out, 'triangle', m, t, B * 0.4, 0.06, 0.01); });
+      }
+    } else if (mood === 'lofi') { // lofi: 80 BPM swung dusty beat, jazzy electric piano chords, warm bass (cafes)
+      const B = 0.75, ch = [[62, 65, 69, 72, 76], [55, 59, 64, 65, 69], [60, 64, 67, 71, 74], [57, 60, 64, 67, 71]], roots = [38, 43, 36, 45];
+      const lp = oc.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1700; lp.connect(out);
+      for (let bar = 0, t0 = 0; t0 < total; bar++, t0 += B * 4) {
+        const c = ch[bar % 4], r = roots[bar % 4];
+        c.forEach((m, i) => { tone(oc, lp, 'sine', m, t0 + i * 0.02, B * 3.6, 0.045, 0.06); tone(oc, lp, 'triangle', m, t0 + i * 0.02, B * 1.2, 0.012, 0.02); });
+        tone(oc, lp, 'sine', c[2] + 12, t0 + B * 2.5, B * 1.2, 0.03, 0.03);
+        [[0, r], [2.5, r + 7], [3, r]].forEach(([at, m]) => { const t = t0 + at * B; if (t < total) tone(oc, out, 'sine', m + 12, t, B * 1.1, 0.2, 0.02); });
+        for (let k = 0; k < 8; k++) { const t = t0 + k * B / 2 + (k % 2 ? B * 0.12 : 0); if (t >= total) break;
+          if (k === 0 || k === 5) kick(oc, lp, t, 0.22);
+          if (k === 2 || k === 6) clap(oc, lp, t, 0.08);
+          hat(oc, out, t, k % 2 ? 0.01 : 0.016, 0.05); }
+      }
+    } else if (mood === 'acoustic') { // acoustic: 92 BPM bright strummed guitar feel, soft shaker and kick (shop introductions)
+      const B = 60 / 92, ch = [[43, 47, 50, 55, 59, 67], [50, 57, 62, 66, 69], [40, 47, 52, 55, 59, 64], [48, 52, 55, 60, 64]];
+      const pat = [[0, 1], [1, 1], [1.5, -1], [2.5, -1], [3, 1], [3.5, -1]];
+      for (let bar = 0, t0 = 0; t0 < total; bar++, t0 += B * 4) {
+        const c = ch[bar % 4];
+        pat.forEach(([at, dir], j) => { const t = t0 + at * B; if (t >= total) return; const ns = dir > 0 ? c : [...c].reverse().slice(0, 4);
+          ns.forEach((m, i) => tone(oc, out, 'triangle', m + 12, t + i * 0.012, B * (j === 0 ? 1.6 : 0.9), j === 0 ? 0.06 : 0.04, 0.004)); });
+        tone(oc, out, 'sine', c[0], t0, B * 1.8, 0.2, 0.02); tone(oc, out, 'sine', c[0] + 7, t0 + 2 * B, B * 1.6, 0.14, 0.02);
+        for (let k = 0; k < 16; k++) { const t = t0 + k * B / 4; if (t >= total) break; hat(oc, out, t, k % 4 === 2 ? 0.016 : 0.008, 0.06); }
+        kick(oc, out, t0, 0.12); if (t0 + 2 * B < total) kick(oc, out, t0 + 2 * B, 0.1);
+      }
     } else { // calm (default): soft piano-like arpeggio
       const chords = [[57, 60, 64, 69], [53, 57, 60, 65], [55, 59, 62, 67], [52, 55, 59, 64]];
       const beat = 0.5;
@@ -115,7 +150,7 @@
 
 
   // loop length (seconds) per mood; calm uses the engine's built-in piano (returns null)
-  const LOOP_SEC = { lively: 19.2, luxe: 12.8, cute: 9.6, trendy: 16, warm: 14.4 };
+  const LOOP_SEC = { calm: 16, lively: 19.2, luxe: 12.8, cute: 9.6, trendy: 16, warm: 14.4, dance: 480 / 31, lofi: 12, acoustic: 480 / 23 };
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 
   function toWav(chs, sr) {
@@ -131,7 +166,7 @@
   }
 
   const CACHE = new Map();
-  async function makeLoop(mood) {
+  async function makeLoop(mood, vol) {
     const len = LOOP_SEC[mood], tail = 4;
     const oc = new OAC(2, Math.ceil((len + tail) * SR), SR);
     synthBgm(oc, len, oc.destination, mood);
@@ -147,15 +182,33 @@
     let sum = 0;
     for (const d of chs) for (let i = 0; i < n; i++) sum += d[i] * d[i];
     const rms = Math.sqrt(sum / (2 * n));
-    if (rms > 1e-5) { const g = 0.1 / rms; for (const d of chs) for (let i = 0; i < n; i++) d[i] = 0.5 * Math.tanh((d[i] * g) / 0.5); }
+    if (rms > 1e-5) { const g = (0.1 * (vol || 1)) / rms; for (const d of chs) for (let i = 0; i < n; i++) d[i] = 0.5 * Math.tanh((d[i] * g) / 0.5); }
     return new File([toWav(chs, SR)], 'kdi-bgm-' + mood + '.wav', { type: 'audio/wav' });
   }
-  // File for a mood, or null when the engine's own default (calm piano) should be used
-  function moodFile(mood) {
-    if (!LOOP_SEC[mood] || !OAC) return Promise.resolve(null);
-    if (!CACHE.has(mood)) CACHE.set(mood, makeLoop(mood).catch(() => { CACHE.delete(mood); return null; }));
-    return CACHE.get(mood);
+  // a track by id at a volume (0.55 small, 1 normal, 1.5 big); 'none' = silence
+  function trackFile(id, vol) {
+    vol = vol || 1;
+    if (id === 'none') { if (!CACHE.has('none')) { const n = SR * 2; CACHE.set('none', Promise.resolve(new File([toWav([new Float32Array(n), new Float32Array(n)], SR)], 'kdi-bgm-none.wav', { type: 'audio/wav' }))); } return CACHE.get('none'); }
+    if (!LOOP_SEC[id] || !OAC) return Promise.resolve(null);
+    const key = id + '|' + vol;
+    if (!CACHE.has(key)) CACHE.set(key, makeLoop(id, vol).catch(() => { CACHE.delete(key); return null; }));
+    return CACHE.get(key);
   }
+  // scale a user's music file (for the small / big volume choice)
+  const SCALE = new Map();
+  async function scaleFile(file, vol) {
+    if (!file || !vol || vol === 1) return file;
+    const key = file.name + '|' + file.size + '|' + file.lastModified + '|' + vol;
+    if (!SCALE.has(key)) SCALE.set(key, (async () => {
+      const AC = window.AudioContext || window.webkitAudioContext; const ac = new AC(); let buf;
+      try { buf = await ac.decodeAudioData(await file.arrayBuffer()); } finally { ac.close && ac.close(); }
+      const chs = []; for (let c = 0; c < Math.min(2, buf.numberOfChannels); c++) { const d = buf.getChannelData(c).slice(); for (let i = 0; i < d.length; i++) d[i] = Math.max(-1, Math.min(1, d[i] * vol)); chs.push(d); }
+      return new File([toWav(chs, buf.sampleRate)], (file.name || 'music').replace(/\.[^.]+$/, '') + '-v' + vol + '.wav', { type: 'audio/wav' });
+    })().catch(() => file));
+    return SCALE.get(key);
+  }
+  // File for a mood, or null when the engine's own default (calm piano) should be used
+  function moodFile(mood) { return trackFile(mood, 1); }
 
   // Start a user's music from `start` seconds (only when at least 10 s remain); otherwise the original file
   const TRIM = new Map();
@@ -180,7 +233,7 @@
   }
 
   // one beat (seconds) per mood, so scene cuts can land on the beat
-  const BEAT = { calm: 0.5, lively: 0.6, luxe: 0.8, cute: 0.6, trendy: 0.5, warm: 0.9 };
+  const BEAT = { calm: 0.5, lively: 0.6, luxe: 0.8, cute: 0.6, trendy: 0.5, warm: 0.9, dance: 60 / 124, lofi: 0.75, acoustic: 60 / 92 };
   const beat = (mood) => BEAT[mood] || 0.5;
-  window.KDIMusic = { moods: ['calm', 'lively', 'luxe', 'cute', 'trendy', 'warm'], moodFile, trim, beat };
+  window.KDIMusic = { moods: ['calm', 'lively', 'luxe', 'cute', 'trendy', 'warm'], tracks: ['lively', 'calm', 'warm', 'acoustic', 'lofi', 'luxe', 'cute', 'trendy', 'dance'], moodFile, trackFile, scaleFile, trim, beat };
 })();
