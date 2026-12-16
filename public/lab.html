@@ -175,6 +175,15 @@ textarea{border-color:var(--line2)}
 .kitCopy{min-height:52px;font-weight:900;background:var(--ind);color:#fff;border:0}
 .kitTip{margin:0;font-size:14px;line-height:1.55;color:var(--sub);background:#FFF7EE;border-radius:10px;padding:10px 12px}
 #kitCard label.hint{display:block}.kitFacts{margin:0;font-size:15px;line-height:1.5;color:#7A4A12;background:#FFF3D6;border-radius:10px;padding:8px 12px}.kitFacts:empty{display:none}#kitCount.over{color:#C0392B;font-weight:800}
+
+/* 배경음 고르기 */
+.tracks{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.trk{display:flex;border:1.5px solid var(--line2);border-radius:12px;background:#fff;overflow:hidden}
+.trk.on{border-color:var(--ind);background:var(--navy3);box-shadow:0 0 0 1px var(--ind) inset}
+.trkPick{flex:1;min-height:48px;border:0;background:none;font:inherit;font-size:15px;font-weight:800;color:var(--ink);text-align:left;padding:4px 10px;cursor:pointer;line-height:1.25}
+.trkPick small{display:block;font-size:12px;font-weight:600;color:var(--sub)}
+.trkPlay{width:46px;min-height:48px;border:0;border-left:1px solid var(--line2);background:#FFF7EE;font-size:17px;color:var(--ind);cursor:pointer}
+.trkPlay.playing{background:var(--ind);color:#fff}
 </style>
 </head>
 <body>
@@ -339,6 +348,9 @@ textarea{border-color:var(--line2)}
       </div>
       <span style="font-size:14px;font-weight:700">🎵 배경음</span>
       <p class="bgmNow" id="bgmNow" role="status" style="margin:0"></p>
+      <p class="hint" style="margin:0">곡 이름을 누르면 골라지고, <b>▶</b>를 누르면 10초 미리 들어요.</p>
+      <div class="tracks" id="tracks" role="radiogroup" aria-label="배경음 고르기"></div>
+      <div class="row" id="bvol" style="align-items:center;gap:6px"><span class="hint" style="width:100%">음악 크기 <small>(나레이션·영상 소리에 비해)</small></span><button class="pill" data-v="0.55">작게</button><button class="pill" data-v="1">보통</button><button class="pill" data-v="1.5">크게</button></div>
       <input id="bgm" type="file" accept="audio/*,.mp3,.m4a,.wav,.aac" hidden>
       <div class="row"><button class="btn" id="bgmPick" style="flex:1;color:var(--ind);border:2px solid var(--ind);font-weight:900">🎵 받은 음악 넣기 (MP3 등)</button>
         <button class="btn" id="bgmClear" style="display:none;color:var(--warn)">✕ 빼기 (기본 배경음으로)</button></div>
@@ -521,7 +533,7 @@ const $=(id)=>document.getElementById(id);
 const E=window.KDIEngine;
 const SAMPLE=['우리 동네 작은 가게를 소개해요','정성껏 준비했어요','한 번 오면 또 오고 싶은 곳','좋은 재료만 골라 써요','친절하게 맞아 드려요','가까운 곳에서 만나요','지금 바로 찾아 주세요','감사합니다'];
 let USER=[];
-const S={aspect:'9:16',len:30,fit:'auto',media:[],logo:null,safe:true,playing:false,ac:null,src:null,t0:0,audio:null,vsound:true,prevUrl:null,curUrl:null,mood:'lively',trans:['slide','zoom','flash','whip'],cap:['pop'],capSeed:1,narrOn:false,voice:'Callirrhoe',sticker:'',stickerScene:-1};
+const S={track:'auto',bvol:1,aspect:'9:16',len:30,fit:'auto',media:[],logo:null,safe:true,playing:false,ac:null,src:null,t0:0,audio:null,vsound:true,prevUrl:null,curUrl:null,mood:'lively',trans:['slide','zoom','flash','whip'],cap:['pop'],capSeed:1,narrOn:false,voice:'Callirrhoe',sticker:'',stickerScene:-1};
 const photosOf=()=>S.media.filter(m=>m.kind==='photo').map(m=>m.el);
 const videosOf=()=>S.media.filter(m=>m.kind==='video');
 const fmt=(x)=>{const s=Math.round(x);return s>=60?`${Math.floor(s/60)}분${s%60?' '+(s%60)+'초':''}`:`${s}초`;};
@@ -537,7 +549,7 @@ function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectUR
 
 function lines(){return $('script').value.split('\n').map(s=>s.trim()).filter(Boolean);}
 function order(){return S.media.map(m=>m.kind==='video'?{kind:'v',dur:m.dur}:{kind:'p'});}
-function beatSec(){return bgmFile()?0.1:((window.KDIMusic&&KDIMusic.beat)?KDIMusic.beat(S.mood):0.5);}
+function beatSec(){return bgmFile()?0.1:((window.KDIMusic&&KDIMusic.beat)?KDIMusic.beat(trackId()):0.5);}
 function PL(len){const o=order();if(!o.length||o.some(x=>x.kind==='v'))return E.plan(len,o);
   const nP=o.length,target=len-E.END_SEC,per=target/nP;
   let n=per>=2.5&&per<=3.6?nP:per>3.6?Math.max(nP,Math.round(target/3.2)):Math.floor(target/2.5);n=Math.max(2,n);
@@ -827,7 +839,7 @@ async function autoCaptions(){const n=sceneCount(S.len);const cur=$('script').va
   if((S.purpose||'shop')==='shop'&&!$('sPhone').value.trim()&&!$('sAddr').value.trim())msg+=' 💡 전화·주소를 적으면 끝 화면에 나와요.';
   $('capExMsg').textContent=msg;}
 async function make(){
-  stop();if(missingVoices().length){$('status').textContent='나레이션 목소리를 만드는 중이에요…';if(!(await ensureVoices())){$('status').innerHTML='<span class="err">'+$('narrInfo').textContent+' 나레이션을 끄고 만들 수도 있어요.</span>';return;}rebuild();}
+  stop();prevStop();if(missingVoices().length){$('status').textContent='나레이션 목소리를 만드는 중이에요…';if(!(await ensureVoices())){$('status').innerHTML='<span class="err">'+$('narrInfo').textContent+' 나레이션을 끄고 만들 수도 있어요.</span>';return;}rebuild();}
   if(!(await checkQuota()))return;
   await autoCaptions();
   S.busy=true;document.body.classList.add('busy');$('make').disabled=true;$('out').style.display='none';$('bar').style.width='0%';
@@ -982,16 +994,35 @@ $('capEx').onclick=fillExample;$('posterGo').onclick=makePoster;initPremium();se
 ['click','keyup'].forEach(ev=>$('script').addEventListener(ev,jumpToLine));
 // 고른 소리 파일 빼기
 // 배경음: 직접 고른 파일 > 공유로 받은 파일 > 분위기별 기본 배경음
-const MOODNAME={calm:'차분한 피아노',lively:'밝은 팝 반주',luxe:'고급스러운 화음',cute:'귀여운 실로폰',trendy:'트렌디한 비트',warm:'따뜻한 기타'};
+const MOODNAME={calm:'잔잔한 피아노',lively:'밝은 팝',luxe:'고급스러운 화음',cute:'귀여운 실로폰',trendy:'트렌디 비트',warm:'따뜻한 기타',acoustic:'산뜻한 어쿠스틱',lofi:'감성 로파이',dance:'신나는 댄스',none:'음악 없음'};
+const TRACKS=[['auto','🎯','분위기에 맞춤','분위기 따라 바뀜'],['lively','🌤','밝은 팝','기본'],['calm','🎹','잔잔한 피아노',''],['warm','🎸','따뜻한 기타',''],['acoustic','🪕','산뜻한 어쿠스틱','가게 소개'],['lofi','☕','감성 로파이','카페'],['luxe','✨','고급스러운 화음',''],['cute','🧸','귀여운 실로폰',''],['trendy','🎧','트렌디 비트',''],['dance','🎉','신나는 댄스','행사·개업'],['none','🔇','음악 없음','조용한 영상']];
+try{S.track=localStorage.getItem('kdi-track')||'auto';S.bvol=+(localStorage.getItem('kdi-bvol')||1)||1;}catch(e){S.track='auto';S.bvol=1;}
+if(!TRACKS.some(t=>t[0]===S.track))S.track='auto';
+function trackId(){return S.track==='auto'?S.mood:S.track;}
+const PREV={a:null,id:null,tm:null,url:null};
+function prevStop(){if(PREV.a){try{PREV.a.pause();}catch(e){}}if(PREV.url)URL.revokeObjectURL(PREV.url);clearTimeout(PREV.tm);PREV.a=null;PREV.id=null;PREV.url=null;
+  document.querySelectorAll('.trkPlay').forEach(b=>{b.classList.remove('playing');b.textContent='▶';});}
+async function prevPlay(id){const same=PREV.id===id;prevStop();if(same)return;if(S.playing)stop();
+  const btn=document.querySelector(`.trk[data-t="${id}"] .trkPlay`);if(btn){btn.textContent='…';}
+  try{const f=await KDIMusic.trackFile(id==='auto'?S.mood:id,S.bvol);if(!f)return;PREV.url=URL.createObjectURL(f);const a=new Audio(PREV.url);a.loop=true;PREV.a=a;PREV.id=id;
+    await a.play();if(btn){btn.classList.add('playing');btn.textContent='■';}PREV.tm=setTimeout(prevStop,10000);}catch(e){prevStop();}}
+function showTracks(){const el=$('tracks');if(!el)return;const own=!!bgmFile();
+  el.innerHTML=TRACKS.map(([id,em,nm,tag])=>`<div class="trk${!own&&S.track===id?' on':''}" data-t="${id}"><button class="trkPick" type="button" role="radio" aria-checked="${!own&&S.track===id}">${em} ${nm}${tag?`<small>${tag}</small>`:''}</button>${id==='none'?'':'<button class="trkPlay" type="button" aria-label="'+nm+' 미리 듣기">▶</button>'}</div>`).join('');
+  el.querySelectorAll('.trk').forEach(d=>{const id=d.dataset.t;d.querySelector('.trkPick').onclick=()=>pickTrack(id);const pb=d.querySelector('.trkPlay');if(pb)pb.onclick=()=>prevPlay(id);});
+  document.querySelectorAll('#bvol .pill').forEach(b=>b.classList.toggle('on',+b.dataset.v===S.bvol));}
+function pickTrack(id){prevStop();S.track=id;try{localStorage.setItem('kdi-track',id);}catch(e){}
+  if(bgmFile()){$('bgm').value='';S.extBgm=null;S.bgmStart=0;try{$('bgmStart').value='0';}catch(e){}}
+  showFiles();apply(true);}
+document.querySelectorAll('#bvol .pill').forEach(b=>b.onclick=()=>{S.bvol=+b.dataset.v;try{localStorage.setItem('kdi-bvol',String(S.bvol));}catch(e){}prevStop();showTracks();apply(true);});
 function bgmFile(){return $('bgm').files[0]||S.extBgm||null;}
 // 엔진에 넘길 배경음: 내 음악(시작 위치 반영) 또는 분위기별 기본 배경음(차분은 엔진 기본 피아노)
 async function audioFiles(){const own=bgmFile();let bgm=own||null;
-  try{const M=window.KDIMusic;if(M)bgm=own?await M.trim(own,S.bgmStart):await M.moodFile(S.mood);}catch(e){bgm=own||null;}
+  try{const M=window.KDIMusic;if(M)bgm=own?await M.scaleFile(await M.trim(own,S.bgmStart),S.bvol):await M.trackFile(trackId(),S.bvol);}catch(e){bgm=own||null;}
   let narration=$('narr').files[0];if(S.narrOn&&myVoice()){try{narration=await KDIVoices.myFile(S.voice)||null;}catch(e){narration=null;}}
   return {bgm,narration};}
 function showFiles(){$('narrClear').style.display=$('narr').files.length?'inline-flex':'none';
   const f=bgmFile();$('bgmClear').style.display=f?'inline-flex':'none';$('bgmStartBox').style.display=f?'flex':'none';
-  $('bgmNow').textContent=f?`지금 배경음: ${f.name||'받은 음악'}`:`지금 배경음: 기본 · ${MOODNAME[S.mood]||'차분한 피아노'} (분위기를 바꾸면 같이 바뀌어요)`;}
+  $('bgmNow').textContent=f?`지금 배경음: ${f.name||'받은 음악'} (아래 곡을 누르면 바뀌어요)`:`지금 배경음: ${MOODNAME[trackId()]||'밝은 팝'}`+(S.track==='auto'?' · 분위기에 맞춤':'');showTracks();}
 $('narr').onchange=()=>{showFiles();apply(true);};$('narrClear').onclick=()=>{$('narr').value='';showFiles();apply(true);};
 $('bgm').onchange=()=>{if($('bgm').files[0]){S.extBgm=null;S.bgmStart=0;$('bgmStart').value='0';$('backBar').style.display='none';
     $('sunoMsg').textContent='✓ 음악을 넣었어요. ▶ 미리보기로 들어 보세요.';}showFiles();apply(true);};
