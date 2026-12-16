@@ -301,7 +301,7 @@
         y += bh + 24 * u * k; }
       if (p.title) { const f = fitFont(ctx, p.title, 900, (sq ? 92 : 108) * u * k, 40 * u, maxTW, font); y += f * 0.95;
         on(() => { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = t.dark ? 18 * u : 0; ctx.fillStyle = t.ink; ctx.fillText(p.title, W / 2, y); ctx.restore(); }); y += 18 * u * k; }
-      if (p.hl) { const f = fitFont(ctx, p.hl, 900, (sq ? 150 : 200) * u * k, 56 * u, maxTW, font); y += f * 0.92; const yy = y;
+      if (p.hl) { const short = String(p.hl).length <= 4; const f = fitFont(ctx, p.hl, 900, (short ? (sq ? 104 : 128) : (sq ? 150 : 200)) * u * k, 56 * u, maxTW, font); y += f * 0.92; const yy = y;
         on(() => { ctx.save(); ctx.shadowColor = t.glow; ctx.shadowBlur = 40 * u; ctx.fillStyle = goldFill(ctx, t, yy - f * 0.85, yy); ctx.fillText(p.hl, W / 2, yy); ctx.restore();
           if (t.dark && o.purpose !== 'memorial') { const hw = ctx.measureText(p.hl).width; sparkle(ctx, W / 2 + hw / 2 - 10 * u, yy - f * 0.78, 22 * u * k, t.gold[0]); sparkle(ctx, W / 2 - hw / 2 + 6 * u, yy - f * 0.1, 14 * u * k, t.gold[0]); } });
         y += 22 * u * k; }
