@@ -184,6 +184,20 @@ textarea{border-color:var(--line2)}
 .trkPick small{display:block;font-size:12px;font-weight:600;color:var(--sub)}
 .trkPlay{width:46px;min-height:48px;border:0;border-left:1px solid var(--line2);background:#FFF7EE;font-size:17px;color:var(--ind);cursor:pointer}
 .trkPlay.playing{background:var(--ind);color:#fff}
+
+/* 만드는 중: 모래시계 */
+#makeAnim{display:none;align-items:center;gap:14px;background:#FFF7EE;border:1.5px solid #F1D9BE;border-radius:14px;padding:12px 14px}
+body.busy #makeAnim{display:flex}
+#makeAnim .hg{font-size:40px;line-height:1;display:inline-block;animation:hgFlip 1.6s ease-in-out infinite}
+@keyframes hgFlip{0%,40%{transform:rotate(0)}50%,90%{transform:rotate(180deg)}100%{transform:rotate(360deg)}}
+#makeAnim b{display:block;font-size:17px;color:var(--ind)}#makeAnim span#maLeft{display:block;font-size:14px;color:var(--sub);margin-top:2px}
+#maSteps{display:flex;gap:4px;list-style:none;margin:8px 0 0;padding:0;flex-wrap:wrap}#maSteps li{font-size:12.5px;font-weight:700;padding:3px 8px;border-radius:99px;background:#fff;color:#B9A48E;border:1px solid #EADBC8}
+#maSteps li.on{background:var(--ind);color:#fff;border-color:var(--ind)}#maSteps li.done{color:var(--ind);border-color:var(--ind)}
+@media (prefers-reduced-motion:reduce){#makeAnim .hg{animation:none}}
+/* 올리기 전 확인: 체크 칸은 글 왼쪽에 작게 */
+.checkBox .ck{display:flex!important;flex-direction:row!important;align-items:flex-start!important;justify-content:flex-start!important;text-align:left!important;gap:10px;font-weight:700;line-height:1.45}
+.checkBox .ck input{width:22px!important;height:22px!important;min-width:22px;flex:none;margin:1px 0 0;accent-color:var(--ind)}
+.fixPhone{min-height:44px;margin-top:4px;padding:0 14px;border-radius:10px;border:1.5px solid #E0A25A;background:#fff;font:inherit;font-weight:800;color:#9A5B12}
 </style>
 </head>
 <body>
@@ -246,6 +260,7 @@ textarea{border-color:var(--line2)}
         <button class="pill on" data-a="9:16">세로 9:16</button>
         <button class="pill" data-a="16:9">가로 16:9</button>
       </div>
+      <p class="hint" id="aspHint" style="margin:0;display:none;color:#9A5B12">💡 인스타 릴스·유튜브 쇼츠·카톡에는 <b>세로</b>가 화면을 꽉 채워요. 가로는 유튜브·TV 화면용이에요.</p>
       <div id="lens" style="display:flex;flex-direction:column;gap:6px">
         <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span style="font-size:14px;font-weight:700">영상 길이</span><span><b id="lenVal" style="font-size:18px;color:var(--ind)"></b> <small class="hint" id="lenScenes"></small></span></div>
         <div style="position:relative;padding:18px 0 2px"><span id="lenRec" aria-hidden="true" style="position:absolute;top:0;transform:translateX(-50%);font-size:11.5px;font-weight:900;color:#B07A00;white-space:nowrap"></span>
@@ -261,6 +276,8 @@ textarea{border-color:var(--line2)}
       </div>
       <div class="row" id="decor" style="gap:6px;align-items:center"><span class="hint" style="width:100%">🎨 <b>사진 꾸미기</b> — 사진이 적어도 장면마다 색감·모양을 다르게 (액자·나눔·네 칸·따뜻한 색 등)</span><button class="pill" data-v="1">켜기</button><button class="pill" data-v="0">끄기 (원본 그대로)</button></div>
       <p class="hint" style="margin:0">제품 색이 정확해야 하는 사진은 "끄기"를 고르세요. 첫 장면은 항상 원래 색에 가깝게 보여 줘요.</p>
+      <div class="row" id="bgMode" style="gap:6px;align-items:center"><span class="hint" style="width:100%">🎯 <b>주인공 강조</b> — 사람이 있으면 사람만 또렷하게, 배경만 바꿔요 (사람이 없으면 가운데를 밝게)</span><button class="pill" data-v="orig">원래 배경</button><button class="pill" data-v="blur">배경 흐리게</button><button class="pill" data-v="color">단색 배경</button><button class="pill" data-v="glow">빛 번짐</button></div>
+      <p class="hint" id="bgMsg" style="margin:0"></p>
       <p class="hint" id="lenInfo"></p>
     </section>
     <section class="card">
@@ -399,6 +416,7 @@ textarea{border-color:var(--line2)}
       <h2><span class="n">7</span>영상 만들기</h2>
       <button class="btn main" id="make">영상 만들기 →</button>
       <div class="prog"><i id="bar"></i></div>
+      <div id="makeAnim" role="status" aria-live="polite"><span class="hg" aria-hidden="true">⏳</span><div><b id="maStage">사진을 준비하고 있어요</b><span id="maLeft">잠시만 기다려 주세요</span><ol id="maSteps"><li>사진 준비</li><li>장면 그리기</li><li>소리 섞기</li><li>저장</li></ol></div></div>
       <p class="hint" id="status">준비됐어요. 만드는 동안 이 창을 그대로 두세요.</p>
       <div id="quotaBox" style="display:none;flex-direction:column;gap:8px;padding:10px 12px;border-radius:10px;background:var(--navy3);font-size:14px"></div>
       <div id="out" style="display:none;flex-direction:column;gap:10px">
@@ -512,7 +530,8 @@ textarea{border-color:var(--line2)}
 <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js"></script>
 <script src="/engine/engine.js"></script>
 <script src="/engine/music.js"></script>
-<script src="/decor.js?v=3"></script>
+<script src="/decor.js?v=4"></script>
+<script src="/subject.js?v=1"></script>
 <script src="/engine/voices.js"></script>
 <script src="/poster.js"></script>
 <script>
@@ -752,7 +771,21 @@ function vidImages(){const base=images();DEC=null;if(!S.decor||!window.KDIDecor|
     photos.push(cv);map.push(photos.length-1);looks.push(look);});
   DEC={map,looks,n:base.photos.length};return {photos,logo:base.logo};}
 function decorUi(){document.querySelectorAll('#decor .pill').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===S.decor));}
-function images(){const ph=photosOf();return {photos:ph.length?ph:(SAMPLES||(SAMPLES=samplePhotos())),logo:S.logo||(ph.length?photoBadge(ph[0]):null)};}
+// 🎯 주인공 강조: 사람은 또렷하게, 배경만 바꿈(휴대폰 안에서 · 사진은 서버로 안 감)
+try{S.bg=localStorage.getItem('kdi-bg')||'blur';}catch(e){S.bg='blur';}
+if(!['orig','blur','color','glow'].includes(S.bg))S.bg='blur';
+const SUBJ=new Map();let SUBJ_RUN=null;
+function photoFor(el){if(S.bg==='orig'||!window.KDISubject)return el;const info=SUBJ.get(el);if(!info)return el;try{return KDISubject.render(el,info,S.bg);}catch(e){return el;}}
+async function prepSubjects(){if(S.bg==='orig'||!window.KDISubject)return;const todo=photosOf().filter(el=>!SUBJ.has(el));if(!todo.length)return;
+  if(SUBJ_RUN)return SUBJ_RUN;
+  SUBJ_RUN=(async()=>{const m=$('bgMsg');if(m)m.textContent='🔎 사진에서 주인공을 찾고 있어요… (처음 한 번은 몇 초 걸려요)';let people=0;
+    for(const el of todo){const info=await KDISubject.analyze(el);SUBJ.set(el,info);if(info.person)people++;}
+    const all=photosOf().map(el=>SUBJ.get(el)).filter(Boolean);const np=all.filter(x=>x.person).length,failed=all.some(x=>x.failed);
+    if(m)m.textContent=failed?'주인공 찾기가 이 기기에서 안 돼서 가운데만 밝게 했어요.':np?`✓ 사진 ${all.length}장 중 ${np}장에서 사람을 찾아 배경을 바꿨어요.`:`사람이 없는 사진이라 가운데를 밝게 강조했어요.`;
+    SUBJ_RUN=null;rebuild();if(S.ps){PDATA=posterData();pickPoster(S.ps,false);}
+  })();return SUBJ_RUN;}
+function bgUi2(){document.querySelectorAll('#bgMode .pill').forEach(b=>b.classList.toggle('on',b.dataset.v===S.bg));}
+function images(){const ph=photosOf().map(photoFor);return {photos:ph.length?ph:(SAMPLES||(SAMPLES=samplePhotos())),logo:S.logo||(ph.length?photoBadge(photosOf()[0]):null)};}
 function showSummary(){const pl=PL(S.len);const nv=pl.scenes.filter(x=>x.kind==='v').length;const np=pl.scenes.length-nv;const nPh=photosOf().length;
   const tot=DR?DR.total:pl.total;let h=`🎬 만들 영상: <b>${S.aspect==='9:16'?'세로 9:16':'가로 16:9'} · ${fmt(tot)}</b> <span class="hint">— 장면 ${pl.scenes.length}개${nv?` (영상 ${nv} + 사진 ${np})`:''} + 끝 화면 ${E.END_SEC}초</span>`;
   if(!S.media.length)h+=`<p class="warn">넣은 사진·영상이 없어 시험용 샘플 그림으로 만들어요.</p>`;
@@ -768,7 +801,7 @@ function fillStickerScenes(){const n=PL(S.len).scenes.length;const sel=$('sticke
   sel.innerHTML=`<option value="-1">마지막 장면</option>`+Array.from({length:n},(_,i)=>`<option value="${i}">${i+1}번 장면</option>`).join('');
   sel.value=String(cur<n?cur:-1);}
 let DR=null,IMGS=null;
-function rebuild(o={}){fillStickerScenes();showTrans();showCaps();showNarr();if(DR)DR.stopAll();IMGS=vidImages();DR=E.makeDrawer(project(),IMGS);showSummary();try{showFiles();showSuno();showLen();}catch(e){console.warn(e);}$('vsoundBox').style.display=videosOf().length?'block':'none';
+function rebuild(o={}){setTimeout(()=>{prepSubjects();},0);fillStickerScenes();showTrans();showCaps();showNarr();if(DR)DR.stopAll();IMGS=vidImages();DR=E.makeDrawer(project(),IMGS);showSummary();try{showFiles();showSuno();showLen();}catch(e){console.warn(e);}$('vsoundBox').style.display=videosOf().length?'block':'none';
   const cv=$('pv');cv.width=DR.W;cv.height=DR.H;
   const maxH=Math.min(window.innerHeight-170,780),maxW=Math.min(S.aspect==='16:9'?460:560,window.innerWidth-(window.innerWidth<=900?64:40));
   const sc=Math.min(maxH/DR.H,maxW/DR.W);cv.style.width=Math.round(DR.W*sc)+'px';cv.style.height=Math.round(DR.H*sc)+'px';
@@ -859,16 +892,22 @@ async function autoCaptions(){const n=sceneCount(S.len);const cur=$('script').va
   if((S.purpose||'shop')==='shop'&&!$('sPhone').value.trim()&&!$('sAddr').value.trim())msg+=' 💡 전화·주소를 적으면 끝 화면에 나와요.';
   $('capExMsg').textContent=msg;}
 async function make(){
+  if(S.out&&!S.busy&&!confirm('다시 만들면 이번 달 영상 횟수를 1회 더 써요. 다시 만들까요?\n(지금 영상은 위에서 저장할 수 있어요)'))return;
   stop();prevStop();if(missingVoices().length){$('status').textContent='나레이션 목소리를 만드는 중이에요…';if(!(await ensureVoices())){$('status').innerHTML='<span class="err">'+$('narrInfo').textContent+' 나레이션을 끄고 만들 수도 있어요.</span>';return;}rebuild();}
   if(!(await checkQuota()))return;
   await autoCaptions();
+  try{await Promise.race([prepSubjects(),new Promise(ok=>setTimeout(ok,20000))]);}catch(e){}
   S.busy=true;document.body.classList.add('busy');$('make').disabled=true;$('out').style.display='none';$('bar').style.width='0%';
   $('status').textContent='소리를 섞고 영상을 만드는 중이에요… 이 창을 그대로 두세요';
   try{
     // 소리를 넣는 기능(AudioEncoder)이 없는 폰(옛 아이폰 등)은 "틀면서 녹화" 방식으로 만들어 소리가 꼭 들어가게 함
     const noAudioEnc=!window.AudioEncoder,VE=window.VideoEncoder;
     if(noAudioEnc){$('status').textContent='소리를 넣으려고 영상을 틀면서 녹화하고 있어요… 영상 길이만큼 걸려요. 이 창을 그대로 두세요';try{window.VideoEncoder=undefined;}catch(e){}}
-    let r;try{const vim=vidImages();r=await E.render(project(),vim,await audioFiles(),(p)=>{$('bar').style.width=(p*100).toFixed(1)+'%';});}
+    const t0=Date.now();const STG=['사진을 준비하고 있어요','장면을 그리고 있어요','소리를 섞고 있어요','파일로 저장하고 있어요'];
+    const prog=(p)=>{$('bar').style.width=(p*100).toFixed(1)+'%';const k=p<0.04?0:p<0.86?1:p<0.97?2:3;$('maStage').textContent=STG[k];
+      document.querySelectorAll('#maSteps li').forEach((li,i)=>{li.className=i<k?'done':i===k?'on':'';});
+      const el=(Date.now()-t0)/1000;$('maLeft').textContent=p>0.06?`약 ${Math.max(1,Math.round(el/p*(1-p)))}초 남았어요 · 이 창을 그대로 두세요`:'잠시만 기다려 주세요';};prog(0);
+    let r;try{const vim=vidImages();r=await E.render(project(),vim,await audioFiles(),prog);}
     finally{if(noAudioEnc){try{window.VideoEncoder=VE;}catch(e){}}}
     $('bar').style.width='100%';
     const name=`KDI_SHORTS_${S.aspect==='9:16'?'세로':'가로'}_${Math.round(r.seconds)}초.${r.ext}`;
@@ -887,10 +926,13 @@ async function make(){
     $('out').style.display='flex';$('status').textContent='완성! 위에서 바로 보고, 마음에 들면 저장하세요.';
     $('out').scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){console.error(e);DR&&DR.stopAll();$('status').innerHTML='<span class="err">문제가 생겼어요: '+(e.message||e)+'</span>';}
-  S.busy=false;document.body.classList.remove('busy');$('make').disabled=false;
+  S.busy=false;document.body.classList.remove('busy');$('make').disabled=false;dockUi();
 }
 
-document.querySelectorAll('#aspects .pill').forEach(b=>b.onclick=()=>{document.querySelectorAll('#aspects .pill').forEach(x=>x.classList.remove('on'));b.classList.add('on');S.aspect=b.dataset.a;apply(false);});
+window.__fixPhone=()=>{const e=$('sPhone');if(!e)return;const sec=e.closest('section');if(sec){const h=sec.querySelector(':scope > h2');if(h&&h.getAttribute('aria-expanded')==='false')h.click();}setTimeout(()=>{e.scrollIntoView({behavior:'smooth',block:'center'});e.focus();},200);};
+function aspHint(){const h=$('aspHint');if(h)h.style.display=S.aspect==='16:9'?'block':'none';}
+document.querySelectorAll('#aspects .pill').forEach(b=>b.onclick=()=>{document.querySelectorAll('#aspects .pill').forEach(x=>x.classList.remove('on'));b.classList.add('on');S.aspect=b.dataset.a;aspHint();apply(false);});
+setTimeout(aspHint,0);
 // 영상 길이 막대(15초~2분): 끌면 숫자·안내만 바로 바뀌고, 손을 떼면 장면·소리를 다시 만듦
 const LMIN=15,LMAX=120,clampLen=(v)=>Math.max(LMIN,Math.min(LMAX,Math.round(v)));
 function needAll(){const o=order();const nP=o.filter(x=>x.kind==='p').length;if(!nP)return null;for(let l=LMIN;l<=LMAX;l++)if(E.plan(l,o).photoScenes>=nP)return l;return null;}
@@ -910,6 +952,7 @@ window.__setLen15=()=>{setLen(15);try{$('lenR').value=15;}catch(e){}};
 $('lenR').addEventListener('input',()=>{S.len=clampLen(+$('lenR').value);showLen();});
 $('lenR').addEventListener('change',()=>setLen(+$('lenR').value));
 $('lenRecBtn').onclick=()=>setLen(recLen());$('lenMinus').onclick=()=>setLen(S.len-5);$('lenPlus').onclick=()=>setLen(S.len+5);
+bgUi2();document.querySelectorAll('#bgMode .pill').forEach(b=>b.onclick=()=>{S.bg=b.dataset.v;try{localStorage.setItem('kdi-bg',S.bg);}catch(e){}bgUi2();if(S.bg==='orig'){$('bgMsg').textContent='원래 사진 그대로 써요.';}rebuild();if(S.ps){PDATA=posterData();pickPoster(S.ps,false);}});
 decorUi();document.querySelectorAll('#decor .pill').forEach(b=>b.onclick=()=>{S.decor=b.dataset.v==='1';try{localStorage.setItem('kdi-decor',S.decor?'1':'0');}catch(e){}decorUi();apply(false);if(S.ps)pickPoster(S.ps,false);});
 document.querySelectorAll('#fits .pill').forEach(b=>b.onclick=()=>{document.querySelectorAll('#fits .pill').forEach(x=>x.classList.remove('on'));b.classList.add('on');S.fit=b.dataset.f;apply(false);});
 function thumbs(){$('thumbs').innerHTML=S.media.map((m,i)=>(m.kind==='photo'?`<div style="background-image:url('${m.el.src}')">`:`<div><video src="${m.url}#t=0.5" muted playsinline preload="metadata"></video><i>${m.ai?'✨':'🎬'} ${fmt(m.dur)}</i>`)
@@ -1143,7 +1186,8 @@ function initAcc(){const names=['media','store','len','text','fx','sound'];
   // 처음엔 덜 채운 칸을 열어 줌
   const first=ACC.find(c=>c.dataset.acc==='media'&&(!S.media.length||S.mediaLost))||ACC.find(c=>c.dataset.acc==='store'&&!$('sName').value.trim());if(first)accOpen(first,true,true);}
 // 아래 고정 [영상 만들기]: 만들기 칸으로 가서 누름
-$('makeDockBtn').onclick=()=>{const mk=$('make');try{mk.closest('section').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}if(!S.busy)mk.click();};
+function dockUi(){const b=$('makeDockBtn'),mk=$('make');if(!b)return;if(S.out&&!S.busy){b.textContent=MOBILE?'📲 사진첩에 저장 · 공유':'⬇ 영상 저장';mk.textContent='🔄 다시 만들기 (이번 달 횟수 1회 더 써요)';}else{b.textContent='🎬 영상 만들기 →';mk.textContent='영상 만들기 →';}}
+$('makeDockBtn').onclick=()=>{if(S.out&&!S.busy){if($('share').style.display!=='none')$('share').click();else $('dl').click();return;}const mk=$('make');try{mk.closest('section').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}if(!S.busy)mk.click();};
 // 가게 이름이 비었으면 한 번 물어봄 (그냥 만들기도 가능)
 document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('#make'))return;if(S.busy||$('sName').value.trim())return;
   const ev=S.purpose==='event'||S.purpose==='memorial';
@@ -1164,7 +1208,7 @@ function factsCheck(){const w=[];const ev=S.purpose==='event'||S.purpose==='memo
   const txt=[...lines(),...$('narrScript').value.split('\n')].join(' ');
   if(!name)w.push(ev?'주인공·행사 이름이 비어 있어요.':'가게 이름이 비어 있어요.');
   if(ev&&S.purpose==='event'&&!addr)w.push('초대인데 날짜·장소가 없어요. 2번 칸에 적어 주세요.');
-  const dg=phone.replace(/\D/g,'');if(phone&&(dg.length<9||dg.length>11))w.push('전화번호 자리 수를 확인해 주세요. ('+phone+')');
+  const dg=phone.replace(/\D/g,'');if(phone&&(dg.length<9||dg.length>11))w.push((dg.length===7||dg.length===8?'전화번호에 <b>지역번호가 빠진 것 같아요</b>. 예: 041-201-7885처럼 적어 주세요.':'전화번호 자리 수를 확인해 주세요.')+' (지금: '+phone.replace(/[<>&"']/g,'')+') <button type="button" class="fixPhone" onclick="window.__fixPhone&&window.__fixPhone()">☎ 전화번호 고치기</button>');
   // 지난 날짜
   const now=new Date();const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   const re=/(?:(20\d\d)\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일/g;let m;
@@ -1270,7 +1314,7 @@ function initPremium(){
   try{const m=localStorage.getItem('kdi-poster-bg');if(m==='photo'||m==='color'||m==='ai')PB.mode=m;}catch(e){}}
 function posterData(){const caps=lines();const name=$('sName').value.trim();const title=caps[0]||name||'우리 가게';
   let pts=caps.slice(1).filter(x=>x!==title);if(pts.length>3)pts=[pts[0],pts[Math.floor(pts.length/2)],pts[pts.length-1]];
-  const line=$('sLine').value.trim();if(!pts.length&&line)pts=[line];const ph=photosOf();
+  const line=$('sLine').value.trim();if(!pts.length&&line)pts=[line];const ph=photosOf().map(photoFor);
   return {title,points:pts,photos:ph.length?ph:images().photos,name,addr:$('sAddr').value.trim(),phone:$('sPhone').value.trim(),
     line:pts[0]===line?'':line,kind:S.indKo||'',mood:S.mood,purpose:S.purpose,_real:ph.length,
     letter:(S.purpose==='event'||S.purpose==='memorial')&&$('lPoster').checked?$('letter').value.replace(/\[[^\]]*\]/g,'').trim():''};}
