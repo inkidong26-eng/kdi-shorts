@@ -41,14 +41,21 @@
     o.connect(e).connect(out); o.start(t); o.stop(t + 0.32);
   }
   function synthBgm(oc, total, out, mood) {
-    if (mood === 'lively') { // lively: bright major, bouncy accompaniment + light drums
-      const ch = [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]], b = 0.25;
-      for (let t = 0, k = 0; t < total; t += b, k++) {
-        const c = ch[Math.floor(k / 16) % 4];
-        tone(oc, out, 'triangle', c[[0, 1, 2, 1][k % 4]] + 12, t, 0.18, 0.16);
-        if (k % 4 === 0) { kick(oc, out, t, 0.2); tone(oc, out, 'sine', c[0] - 12, t, 0.45, 0.2, 0.02); }
-        if (k % 4 === 2) hat(oc, out, t, 0.05);
-        if (k % 8 === 6) tone(oc, out, 'sine', c[2] + 24, t, 0.25, 0.05);
+    if (mood === 'lively') { // lively (default): soft upbeat pop, 100 BPM - warm keys on syncopated hits, round bass, gentle drums, sparse melody
+      const B = 0.6; // one beat
+      const ch = [[60, 64, 67, 71], [55, 59, 62, 67], [57, 60, 64, 67], [53, 57, 60, 64]]; // Cmaj7 G Am7 Fmaj7
+      const roots = [48, 43, 45, 41];
+      const mel = [[76, 0, 74, 72, 0, 74, 76, 0], [74, 0, 71, 0, 72, 74, 0, 0], [72, 0, 76, 0, 79, 76, 74, 0], [72, 0, 69, 72, 0, 0, 0, 0]];
+      const keys = (m, t, d, v) => { tone(oc, out, 'sine', m, t, d, v, 0.015); tone(oc, out, 'triangle', m + 12, t, d * 0.5, v * 0.18, 0.01); };
+      for (let bar = 0, t0 = 0; t0 < total; bar++, t0 += B * 4) {
+        const c = ch[bar % 4], r = roots[bar % 4], second = Math.floor(bar / 4) % 2 === 1;
+        [[0, 1.2], [1.5, 0.9], [3, 0.8]].forEach(([at, d]) => { const t = t0 + at * B; if (t < total) c.forEach((m, i) => keys(m, t + i * 0.012, d * B * 1.6, 0.05)); });
+        [[0, r], [1.5, r], [2, r + 7], [3.5, r + 12]].forEach(([at, m]) => { const t = t0 + at * B; if (t < total) { tone(oc, out, 'sine', m, t, B * 0.9, 0.2, 0.01); tone(oc, out, 'triangle', m, t, B * 0.35, 0.05, 0.005); } });
+        for (let k = 0; k < 8; k++) { const t = t0 + k * B / 2 + (k % 2 ? 0.03 : 0); if (t >= total) break;
+          if (k === 0 || k === 4) kick(oc, out, t, 0.16);
+          if (k === 2 || k === 6) clap(oc, out, t, 0.07);
+          hat(oc, out, t, k % 2 ? 0.012 : 0.02, 0.04); }
+        if (second || bar % 2 === 1) mel[bar % 4].forEach((m, k) => { const t = t0 + k * B / 2; if (m && t < total) { tone(oc, out, 'sine', m, t, B * 0.8, 0.075, 0.02); tone(oc, out, 'sine', m + 12, t, B * 0.3, 0.012, 0.01); } });
       }
     } else if (mood === 'luxe') { // luxe: slow chord pad + clear bells
       const ch = [[57, 60, 64, 67], [53, 57, 60, 64], [50, 53, 57, 60], [52, 56, 59, 62]], bar = 3.2;
@@ -108,7 +115,7 @@
 
 
   // loop length (seconds) per mood; calm uses the engine's built-in piano (returns null)
-  const LOOP_SEC = { lively: 16, luxe: 12.8, cute: 9.6, trendy: 16, warm: 14.4 };
+  const LOOP_SEC = { lively: 19.2, luxe: 12.8, cute: 9.6, trendy: 16, warm: 14.4 };
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 
   function toWav(chs, sr) {
@@ -172,5 +179,8 @@
     return p;
   }
 
-  window.KDIMusic = { moods: ['calm', 'lively', 'luxe', 'cute', 'trendy', 'warm'], moodFile, trim };
+  // one beat (seconds) per mood, so scene cuts can land on the beat
+  const BEAT = { calm: 0.5, lively: 0.6, luxe: 0.8, cute: 0.6, trendy: 0.5, warm: 0.9 };
+  const beat = (mood) => BEAT[mood] || 0.5;
+  window.KDIMusic = { moods: ['calm', 'lively', 'luxe', 'cute', 'trendy', 'warm'], moodFile, trim, beat };
 })();
