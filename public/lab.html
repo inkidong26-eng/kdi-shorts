@@ -259,6 +259,8 @@ textarea{border-color:var(--line2)}
         <button class="pill" data-f="fill">꽉 채우기</button>
         <button class="pill" data-f="whole">전체 보기</button>
       </div>
+      <div class="row" id="decor" style="gap:6px;align-items:center"><span class="hint" style="width:100%">🎨 <b>사진 꾸미기</b> — 사진이 적어도 장면마다 색감·모양을 다르게 (액자·나눔·네 칸·따뜻한 색 등)</span><button class="pill" data-v="1">켜기</button><button class="pill" data-v="0">끄기 (원본 그대로)</button></div>
+      <p class="hint" style="margin:0">제품 색이 정확해야 하는 사진은 "끄기"를 고르세요. 첫 장면은 항상 원래 색에 가깝게 보여 줘요.</p>
       <p class="hint" id="lenInfo"></p>
     </section>
     <section class="card">
@@ -507,6 +509,7 @@ textarea{border-color:var(--line2)}
 <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js"></script>
 <script src="/engine/engine.js"></script>
 <script src="/engine/music.js"></script>
+<script src="/decor.js?v=2"></script>
 <script src="/engine/voices.js"></script>
 <script src="/poster.js"></script>
 <script>
@@ -533,7 +536,7 @@ const $=(id)=>document.getElementById(id);
 const E=window.KDIEngine;
 const SAMPLE=['우리 동네 작은 가게를 소개해요','정성껏 준비했어요','한 번 오면 또 오고 싶은 곳','좋은 재료만 골라 써요','친절하게 맞아 드려요','가까운 곳에서 만나요','지금 바로 찾아 주세요','감사합니다'];
 let USER=[];
-const S={track:'auto',bvol:1,aspect:'9:16',len:30,fit:'auto',media:[],logo:null,safe:true,playing:false,ac:null,src:null,t0:0,audio:null,vsound:true,prevUrl:null,curUrl:null,mood:'lively',trans:['slide','zoom','flash','whip'],cap:['pop'],capSeed:1,narrOn:false,voice:'Callirrhoe',sticker:'',stickerScene:-1};
+const S={decor:true,track:'auto',bvol:1,aspect:'9:16',len:30,fit:'auto',media:[],logo:null,safe:true,playing:false,ac:null,src:null,t0:0,audio:null,vsound:true,prevUrl:null,curUrl:null,mood:'lively',trans:['slide','zoom','flash','whip'],cap:['pop'],capSeed:1,narrOn:false,voice:'Callirrhoe',sticker:'',stickerScene:-1};
 const photosOf=()=>S.media.filter(m=>m.kind==='photo').map(m=>m.el);
 const videosOf=()=>S.media.filter(m=>m.kind==='video');
 const fmt=(x)=>{const s=Math.round(x);return s>=60?`${Math.floor(s/60)}분${s%60?' '+(s%60)+'초':''}`:`${s}초`;};
@@ -703,7 +706,9 @@ function project(){
       const dur=nb?Math.max(sc.dur,nb.duration+E.NARR_LEAD+0.5):sc.dur;
       if(sc.kind==='v'){const v=vids[sc.vi];
         return {caption,dur,narrBuf:nb,video:v.el,vin:0,audioBuf:v.audio,sound:S.vsound,crop:{x:.5,y:.5,zoomFrom:1.0,zoomTo:1.03,panX:0,fit:S.fit}};}
-      return {caption,dur,narrBuf:nb,photo:sc.photo,crop:photoCrop(i,sc,phs)};})};
+      const di=DEC&&DEC.map[i]!=null?DEC.map[i]:null;
+      if(di!=null&&DEC.looks[i]!=='lite'){const m=i%2?{zf:1.08,zt:1.0}:{zf:1.0,zt:1.08};return {caption,dur,narrBuf:nb,photo:di,crop:{x:.5,y:.5,zoomFrom:m.zf,zoomTo:m.zt,panX:0,fit:'fill'}};}
+      return {caption,dur,narrBuf:nb,photo:di!=null?di:sc.photo,crop:photoCrop(i,sc,phs)};})};
 }
 
 // 나레이션(AI 목소리): 글+목소리별로 한 번만 만들고 보관
@@ -732,6 +737,18 @@ let BADGE=null;
 function photoBadge(el){if(!el)return null;if(BADGE&&BADGE.el===el)return BADGE.cv;const cv=document.createElement('canvas');cv.width=cv.height=520;const g=cv.getContext('2d');
   const w=el.naturalWidth||el.width,h=el.naturalHeight||el.height,k=Math.max(500/w,500/h);g.fillStyle='#fff';g.beginPath();g.roundRect?g.roundRect(0,0,520,520,60):g.rect(0,0,520,520);g.fill();
   g.save();g.beginPath();g.roundRect?g.roundRect(10,10,500,500,52):g.rect(10,10,500,500);g.clip();g.drawImage(el,10+(500-w*k)/2,10+(500-h*k)/2,w*k,h*k);g.restore();BADGE={el,cv};return cv;}
+// 🎨 사진 꾸미기: 장면마다 다른 색감·모양 (처음 보이는 사진은 살짝 선명하게, 다시 보일 때는 액자·나눔·네 칸 등)
+try{S.decor=localStorage.getItem('kdi-decor')!=='0';}catch(e){}
+let DEC=null;
+function vidImages(){const base=images();DEC=null;if(!S.decor||!window.KDIDecor||!photosOf().length)return base;
+  const pl=PL(S.len);const sz=E.SIZES[S.aspect];const photos=[...base.photos];const map=[],looks=[];const seen=new Map();
+  pl.scenes.forEach((sc,i)=>{if(sc.kind!=='p'){map.push(null);looks.push(null);return;}
+    const el=base.photos[sc.photo];const n=seen.get(sc.photo)||0;seen.set(sc.photo,n+1);
+    const look=n===0?'lite':KDIDecor.SEQ[(n-1+sc.photo*3)%KDIDecor.SEQ.length]; // 다시 보일 때마다 다음 모양
+    const cv=KDIDecor.make(el,look,sz.w,sz.h);if(!cv||cv===el){map.push(null);looks.push(null);return;}
+    photos.push(cv);map.push(photos.length-1);looks.push(look);});
+  DEC={map,looks,n:base.photos.length};return {photos,logo:base.logo};}
+function decorUi(){document.querySelectorAll('#decor .pill').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===S.decor));}
 function images(){const ph=photosOf();return {photos:ph.length?ph:(SAMPLES||(SAMPLES=samplePhotos())),logo:S.logo||(ph.length?photoBadge(ph[0]):null)};}
 function showSummary(){const pl=PL(S.len);const nv=pl.scenes.filter(x=>x.kind==='v').length;const np=pl.scenes.length-nv;const nPh=photosOf().length;
   const tot=DR?DR.total:pl.total;let h=`🎬 만들 영상: <b>${S.aspect==='9:16'?'세로 9:16':'가로 16:9'} · ${fmt(tot)}</b> <span class="hint">— 장면 ${pl.scenes.length}개${nv?` (영상 ${nv} + 사진 ${np})`:''} + 끝 화면 ${E.END_SEC}초</span>`;
@@ -748,7 +765,7 @@ function fillStickerScenes(){const n=PL(S.len).scenes.length;const sel=$('sticke
   sel.innerHTML=`<option value="-1">마지막 장면</option>`+Array.from({length:n},(_,i)=>`<option value="${i}">${i+1}번 장면</option>`).join('');
   sel.value=String(cur<n?cur:-1);}
 let DR=null,IMGS=null;
-function rebuild(o={}){fillStickerScenes();showTrans();showCaps();showNarr();if(DR)DR.stopAll();IMGS=images();DR=E.makeDrawer(project(),IMGS);showSummary();try{showFiles();showSuno();showLen();}catch(e){console.warn(e);}$('vsoundBox').style.display=videosOf().length?'block':'none';
+function rebuild(o={}){fillStickerScenes();showTrans();showCaps();showNarr();if(DR)DR.stopAll();IMGS=vidImages();DR=E.makeDrawer(project(),IMGS);showSummary();try{showFiles();showSuno();showLen();}catch(e){console.warn(e);}$('vsoundBox').style.display=videosOf().length?'block':'none';
   const cv=$('pv');cv.width=DR.W;cv.height=DR.H;
   const maxH=Math.min(window.innerHeight-170,780),maxW=Math.min(S.aspect==='16:9'?460:560,window.innerWidth-(window.innerWidth<=900?64:40));
   const sc=Math.min(maxH/DR.H,maxW/DR.W);cv.style.width=Math.round(DR.W*sc)+'px';cv.style.height=Math.round(DR.H*sc)+'px';
@@ -848,7 +865,7 @@ async function make(){
     // 소리를 넣는 기능(AudioEncoder)이 없는 폰(옛 아이폰 등)은 "틀면서 녹화" 방식으로 만들어 소리가 꼭 들어가게 함
     const noAudioEnc=!window.AudioEncoder,VE=window.VideoEncoder;
     if(noAudioEnc){$('status').textContent='소리를 넣으려고 영상을 틀면서 녹화하고 있어요… 영상 길이만큼 걸려요. 이 창을 그대로 두세요';try{window.VideoEncoder=undefined;}catch(e){}}
-    let r;try{r=await E.render(project(),images(),await audioFiles(),(p)=>{$('bar').style.width=(p*100).toFixed(1)+'%';});}
+    let r;try{const vim=vidImages();r=await E.render(project(),vim,await audioFiles(),(p)=>{$('bar').style.width=(p*100).toFixed(1)+'%';});}
     finally{if(noAudioEnc){try{window.VideoEncoder=VE;}catch(e){}}}
     $('bar').style.width='100%';
     const name=`KDI_SHORTS_${S.aspect==='9:16'?'세로':'가로'}_${Math.round(r.seconds)}초.${r.ext}`;
@@ -890,6 +907,7 @@ window.__setLen15=()=>{setLen(15);try{$('lenR').value=15;}catch(e){}};
 $('lenR').addEventListener('input',()=>{S.len=clampLen(+$('lenR').value);showLen();});
 $('lenR').addEventListener('change',()=>setLen(+$('lenR').value));
 $('lenRecBtn').onclick=()=>setLen(recLen());$('lenMinus').onclick=()=>setLen(S.len-5);$('lenPlus').onclick=()=>setLen(S.len+5);
+decorUi();document.querySelectorAll('#decor .pill').forEach(b=>b.onclick=()=>{S.decor=b.dataset.v==='1';try{localStorage.setItem('kdi-decor',S.decor?'1':'0');}catch(e){}decorUi();apply(false);});
 document.querySelectorAll('#fits .pill').forEach(b=>b.onclick=()=>{document.querySelectorAll('#fits .pill').forEach(x=>x.classList.remove('on'));b.classList.add('on');S.fit=b.dataset.f;apply(false);});
 function thumbs(){$('thumbs').innerHTML=S.media.map((m,i)=>(m.kind==='photo'?`<div style="background-image:url('${m.el.src}')">`:`<div><video src="${m.url}#t=0.5" muted playsinline preload="metadata"></video><i>${m.ai?'✨':'🎬'} ${fmt(m.dur)}</i>`)
   +`<span class="no">${i+1}</span><button type="button" class="del" data-i="${i}" aria-label="${i+1}번 ${m.kind==='photo'?'사진':'영상'} 빼기" title="빼기">×</button>`
