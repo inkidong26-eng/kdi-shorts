@@ -9,7 +9,7 @@ const VOICE_KO = { Callirrhoe: '여성·밝은', Sulafat: '여성·따뜻한', L
 
 const CSS = `.indPick{display:flex;flex-direction:column;gap:10px}.indSearch{height:44px;border:1px solid var(--line2);border-radius:10px;padding:0 12px;font:inherit;font-size:15px}.indGroups{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.indG{min-height:46px;border:1px solid var(--line2);border-radius:12px;background:#fff;font:inherit;font-size:14.5px;font-weight:700;color:#2B3443;cursor:pointer;display:flex;align-items:center;gap:8px;padding:0 12px;text-align:left}.indG span{font-size:18px}.indG.has{border:2px solid var(--ind);color:var(--ind)}.indG.open{background:var(--navy3,#EAF0FA)}.indNow{color:var(--ind);font-weight:700}.indNow span{font-weight:400;color:var(--sub)}.indWarn{margin:0;font-size:13px;font-weight:700;color:#7A4B00;background:#FFF6E0;border-radius:8px;padding:7px 10px;line-height:1.5}`;
 
-export default function IndustryPicker({ value, custom, onPick }) {
+export default function IndustryPicker({ value, custom, onPick, goal }) {
   const cur = findIndustry(value);
   const [open, setOpen] = useState(cur ? cur.group.id : (value === 'custom' ? 'custom' : null));
   const [q, setQ] = useState('');
@@ -51,7 +51,7 @@ export default function IndustryPicker({ value, custom, onPick }) {
         <div className="row">{GROUPS.find((g) => g.id === open).subs.map((s) => <Sub key={s.id} s={s} />)}</div>
       ) : null}
       {p && (
-        <p className="hint indNow">✓ {cur ? `${cur.group.label} › ${cur.sub.label}` : p.indKo} · 추천: {MOOD_KO[p.mood]} 분위기, {VOICE_KO[p.voice] || ''} 목소리 <span>(만들기 화면에서 바꿀 수 있어요)</span></p>
+        <p className="hint indNow">✓ {cur ? `${cur.group.label} › ${cur.sub.label}` : p.indKo} · 추천: {MOOD_KO[p.mood]} 분위기{goal === 'video' || !goal ? <>, {VOICE_KO[p.voice] || ''} 목소리</> : null} <span>(만들기 화면에서 바꿀 수 있어요)</span></p>
       )}
       {warn && <p className="indWarn">⚠ {warn}</p>}
     </div>

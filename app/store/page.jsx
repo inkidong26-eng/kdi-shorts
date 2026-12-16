@@ -10,7 +10,7 @@ import { plan, fmtSec, END_SEC } from '../../lib/plan';
 import GeminiHelper from './GeminiHelper';
 import LengthSlider from './LengthSlider';
 import IndustryPicker from './IndustryPicker';
-import { gemFor, voiceGender, purposeOf, EVENT_LABELS as EL } from '../../lib/industries';
+import { gemFor, voiceGender, purposeOf, findIndustry, EVENT_LABELS as EL } from '../../lib/industries';
 import Icon from '../Icon';
 
 const ASPECT_NAME = { '9:16': '세로 9:16', '16:9': '가로 16:9' };
@@ -216,7 +216,7 @@ export default function Store() {
           <label>{ev ? EL.line : '우리 가게 자랑 한 줄'}<input type="text" value={s.store.line} onChange={(e) => setStore('line', e.target.value)} placeholder={ev ? EL.linePh : '예: 남원 지리산 허브로 직접 만든 보습크림'} /></label>
           {ev && <p className="hint">🔒 이름·사진·장소가 들어가요. 단체방이나 SNS에 올리기 전에 공개해도 되는지 꼭 확인해 주세요.</p>}
           <span className="lab">업종·용도 <small style={{ fontWeight: 400 }}>(청첩장·잔치 같은 행사는 🎉 행사·초대)</small></span>
-          <IndustryPicker value={s.industry} custom={s.industryText || ''} onPick={(patch) => set(patch)} />
+          <IndustryPicker value={s.industry} custom={s.industryText || ''} onPick={(patch) => set(patch)} goal={goal} />
           {goal === 'video' && <>
           <LengthSlider value={s.length} order={media.map((m) => ({ kind: m.kind, dur: m.dur }))} onChange={(v) => set({ length: v })} />
           <div className="grid2">
@@ -240,7 +240,8 @@ export default function Store() {
           </div>
           {startHint === 'photo' && <p className="ok" role="status" style={{ textAlign: 'center', margin: 0 }}>📷 위의 <b>사진</b> 칸을 눌러 사진을 골라 주세요</p>}
           <p className="hint" style={{ textAlign: 'center' }}>사진·영상은 이 칸으로 끌어다 놓아도 돼요 · 영상은 1개당 앞 {20}초까지 써요</p>
-          <GeminiHelper industry={gemFor(s.industry).kind} defaultProduct={gemFor(s.industry).product} aspect={s.aspect} name={s.store.name}
+          <GeminiHelper industry={gemFor(s.industry).kind} sub={(findIndustry(s.industry) || {}).sub?.id || s.industry} goal={goal} indName={(() => { const f = findIndustry(s.industry); return f ? (/^\P{L}/u.test(f.sub.label) ? f.sub.label : `${f.group.icon} ${f.sub.label}`) : (s.industryText || ''); })()}
+            defaultProduct={gemFor(s.industry).product} aspect={s.aspect} name={s.store.name}
             product={s.store.line || (texts[0] || '').split('\n')[0].slice(0, 40)} onPaste={pasteFromButton} />
 
           {writing && (
