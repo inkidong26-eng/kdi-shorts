@@ -533,7 +533,7 @@ body.busy #makeAnim{display:flex}
 <script src="/decor.js?v=5"></script>
 <script src="/subject.js?v=1"></script>
 <script src="/engine/voices.js"></script>
-<script src="/poster.js"></script>
+<script src="/poster.js?v=7"></script>
 <script>
 /* 소리 안내표(AAC 설정) 바로잡기: 폰에서 만든 영상이 사진첩·카톡에서 소리 없이 나오던 문제.
    엔진은 그대로 두고, 브라우저의 AudioEncoder가 내보내는 AAC 안내표를 항상 맞는 값으로 채운다. */
@@ -1252,7 +1252,7 @@ function posterName(){const d=new Date();const z=(x)=>String(x).padStart(2,'0');
 // ===== 고급형 포스터: 글 칸 · 바탕(색·내 사진·AI 배경) =====
 const PT_KEY='kdi-poster-pt',PT_F=[['badge','맨 위 꼬리표','예: 원데이 특강'],['title','큰 제목','예: 행복과 성취의'],['hl','크게 강조할 말','예: 동행'],['sub','부제','예: 인생 2막 설계'],['date','날짜','예: 2026. 12. 1. (화)'],['time','시간','예: 14:00–17:00'],['place','장소','예: 성정우체국 3층'],['items','준비물·추가 안내','예: 준비물: 노트북'],['n1','오른쪽 안내 (큰 글)','예: 10분 전 입실'],['n1s','오른쪽 안내 (작은 글)','예: 14시 정각에 시작'],['n2','오른쪽 두 번째 안내','예: 처음 오셔도 좋아요'],['cta','아래 띠 문구','예: 교육을 신청해 주세요'],['foot','맨 아래 한 줄','예: 많은 참여 바랍니다'],['logo','맨 위 이름','예: Life Re:Design']];
 const PB={mode:'color',idx:0,ai:null,scene:'',scenes:null};
-function ptLoad(){try{const t=JSON.parse(localStorage.getItem(PT_KEY)||'null');if(t&&typeof t.cta==='string')t.cta=t.cta.replace(/^(.+?)\s+(으로|로) 놀러 오세요$/,(m,n)=>{const c=n.charCodeAt(n.length-1)-0xac00;return n+(c>=0&&c<11172&&c%28&&c%28!==8?'으로':'로')+' 놀러 오세요';});return t;}catch(e){return null;}}
+function ptLoad(){try{const t=JSON.parse(localStorage.getItem(PT_KEY)||'null');if(t&&typeof t.cta==='string')t.cta=t.cta.replace(/^(.+?)\s+(으로|로) 놀러 오세요$/,(m,n)=>{const c=n.charCodeAt(n.length-1)-0xac00;return n+(c>=0&&c<11172&&c%28&&c%28!==8?'으로':'로')+' 놀러 오세요';});if(t&&typeof t.cta==='string'&&/(요|다|죠|까|니다)(으로|로) 놀러 오세요$/.test(t.cta))t.cta='지금 만나러 오세요';return t;}catch(e){return null;}}
 function ptSave(){try{localStorage.setItem(PT_KEY,JSON.stringify(S.pt||{}));}catch(e){}}
 // 처음 글: 2번 칸 정보와 자막으로 대강 채움 (AI로 다시 채울 수 있음)
 function ptAuto(){const name=$('sName').value.trim(),addr=$('sAddr').value.trim(),line=$('sLine').value.trim(),phone=$('sPhone').value.trim(),caps=lines();
@@ -1260,8 +1260,8 @@ function ptAuto(){const name=$('sName').value.trim(),addr=$('sAddr').value.trim(
   // 이름을 '제목 + 크게 강조할 말'로 나눔: 어머니 칠순 잔치 → 어머니 칠순 / 잔치
   const ws=name.split(/\s+/).filter(Boolean);let title='',hl='';
   if(ws.length>1&&ws[ws.length-1].length<=4){hl=ws.pop();title=ws.join(' ');}else if(name.length<=6)hl=name;else title=name;
-  return {badge:mem?'감사 인사':ev?'초대합니다':(S.indKo||'').replace(/^\S+\s/,'').slice(0,10),title:title.slice(0,14),hl,sub:(caps[0]||line).slice(0,16),date:'',time:'',place:addr.slice(0,30),items:'',
-    n1:'',n1s:'',n2:ev?'귀한 걸음 기다릴게요':mem?'':(caps[1]||'').slice(0,26),cta:mem?'찾아 주시고 위로해 주셔서 깊이 감사드립니다':ev?'귀한 걸음 하시어 자리를 빛내 주세요':`${name}${/[가-힣]$/.test(name)&&(name.charCodeAt(name.length-1)-0xac00)%28&&(name.charCodeAt(name.length-1)-0xac00)%28!==8?'으로':'로'} 놀러 오세요`.slice(0,40),foot:phone,logo:''};}
+  return {badge:mem?'감사 인사':ev?'초대합니다':(S.indKo||'').replace(/^\S+\s/,'').slice(0,10),title:title.slice(0,14),hl,sub:(caps[0]||line||(!ev&&!mem?(S.indCaps||[])[0]:'')||'').slice(0,22),date:'',time:'',place:addr.slice(0,30),items:'',
+    n1:'',n1s:'',n2:ev?'귀한 걸음 기다릴게요':mem?'':(caps[1]||'').slice(0,26),cta:mem?'찾아 주시고 위로해 주셔서 깊이 감사드립니다':ev?'귀한 걸음 하시어 자리를 빛내 주세요':/(요|다|죠|까|니다|[.!?~])$/.test(name)?'지금 만나러 오세요':`${name}${/[가-힣]$/.test(name)&&(name.charCodeAt(name.length-1)-0xac00)%28&&(name.charCodeAt(name.length-1)-0xac00)%28!==8?'으로':'로'} 놀러 오세요`.slice(0,40),foot:phone,logo:''};}
 function ptFields(){const box=$('ptFields');box.innerHTML='';
   for(const [k,l,ph] of PT_F){const lab=document.createElement('label');lab.className='hint';lab.style.margin='0';lab.textContent=l;
     const i=document.createElement('input');i.value=(S.pt||{})[k]||'';i.placeholder=ph;i.maxLength=40;i.style.cssText='width:100%;height:44px;border:1px solid var(--line2);border-radius:10px;padding:0 10px;font:inherit;font-size:16px;color:var(--ink)';
