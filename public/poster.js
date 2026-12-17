@@ -257,6 +257,49 @@
   }
   function fitFont(ctx, text, weight, start, min, maxW, font) { let f = start; ctx.font = `${weight} ${f}px ${font}`; while (f > min && ctx.measureText(text).width > maxW) { f -= 2; ctx.font = `${weight} ${f}px ${font}`; } return f; }
 
+
+  // 사진 바탕이 한 가지 색(회색·흰색 스튜디오 바탕)이면 그 부분만 포스터 색 바탕으로 바꿈. 주인공(제품·캐릭터)은 그대로
+  const KEYED = new WeakMap();
+  function keyFlat(el) {
+    if (KEYED.has(el)) return KEYED.get(el);
+    let out = null;
+    try {
+      const s0 = sizeOf(el); const sc = Math.min(1, 900 / Math.max(s0.w, s0.h)); const w = Math.round(s0.w * sc), h = Math.round(s0.h * sc);
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(el, 0, 0, w, h);
+      const d = g.getImageData(0, 0, w, h); const a = d.data;
+      const edge = []; for (let x = 0; x < w; x += 3) edge.push((x) * 4, ((h - 1) * w + x) * 4); for (let y = 0; y < h; y += 3) edge.push((y * w) * 4, (y * w + w - 1) * 4);
+      let r = 0, gg = 0, b = 0; edge.forEach((i) => { r += a[i]; gg += a[i + 1]; b += a[i + 2]; }); r /= edge.length; gg /= edge.length; b /= edge.length;
+      let v = 0; edge.forEach((i) => { v += (a[i] - r) ** 2 + (a[i + 1] - gg) ** 2 + (a[i + 2] - b) ** 2; }); v = Math.sqrt(v / edge.length);
+      if (v < 18) { // 가장자리가 고른 한 색일 때만
+        const T = 34 * 34; const bg = new Uint8Array(w * h); const st = [];
+        const near = (p) => { const i = p * 4; return (a[i] - r) ** 2 + (a[i + 1] - gg) ** 2 + (a[i + 2] - b) ** 2 < T; };
+        for (let x = 0; x < w; x++) st.push(x, (h - 1) * w + x); for (let y = 0; y < h; y++) st.push(y * w, y * w + w - 1);
+        while (st.length) { const p = st.pop(); if (bg[p] || !near(p)) continue; bg[p] = 1; const x = p % w;
+          if (x > 0) st.push(p - 1); if (x < w - 1) st.push(p + 1); if (p >= w) st.push(p - w); if (p < w * (h - 1)) st.push(p + w); }
+        let n = 0; for (let p = 0; p < w * h; p++) n += bg[p];
+        if (n > w * h * 0.2 && n < w * h * 0.92) {
+          for (let p = 0; p < w * h; p++) if (bg[p]) a[p * 4 + 3] = 0;
+          g.putImageData(d, 0, 0);
+          const m = document.createElement('canvas'); m.width = w; m.height = h; const mg = m.getContext('2d'); // 가장자리 부드럽게
+          mg.filter = 'blur(1.5px)'; mg.drawImage(cv, 0, 0); mg.filter = 'none'; mg.globalCompositeOperation = 'destination-in'; mg.drawImage(cv, 0, 0);
+          mg.globalCompositeOperation = 'source-over'; mg.globalAlpha = 1; mg.drawImage(cv, 0, 0);
+          let x0 = w, y0 = h, x1 = 0, y1 = 0; for (let p = 0; p < w * h; p++) if (!bg[p]) { const x = p % w, y = (p / w) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+          const pd = Math.round(Math.max(x1 - x0, y1 - y0) * 0.06); x0 = Math.max(0, x0 - pd); y0 = Math.max(0, y0 - pd); x1 = Math.min(w - 1, x1 + pd); y1 = Math.min(h - 1, y1 + pd);
+          const tc = document.createElement('canvas'); tc.width = x1 - x0 + 1; tc.height = y1 - y0 + 1; tc.getContext('2d').drawImage(cv, x0, y0, tc.width, tc.height, 0, 0, tc.width, tc.height);
+          out = tc;
+        }
+      }
+    } catch (e) { out = null; }
+    KEYED.set(el, out); return out;
+  }
+  function softPanel(ctx, t, x, y, w, h, r) {
+    ctx.save(); round(ctx, x, y, w, h, r); ctx.clip();
+    const rg = ctx.createRadialGradient(x + w / 2, y + h * 0.45, 10, x + w / 2, y + h * 0.5, Math.max(w, h) * 0.7);
+    if (t.dark) { rg.addColorStop(0, 'rgba(255,248,235,0.96)'); rg.addColorStop(0.55, 'rgba(236,226,250,0.9)'); rg.addColorStop(1, t.bg[1]); }
+    else { rg.addColorStop(0, '#FFFFFF'); rg.addColorStop(1, t.bg[1]); }
+    ctx.fillStyle = rg; ctx.fillRect(x, y, w, h); ctx.restore();
+  }
+
   function premium(ctx, o, W, H, font) {
     const t = THEMES[o.purpose === 'memorial' ? 'quiet' : o.theme] || THEMES.gold; const p = o.pt || {}; const u = W / 1080;
     const sq = H / W < 1.2; const pad = 56 * u;
@@ -301,7 +344,7 @@
         y += bh + 24 * u * k; }
       if (p.title) { const f = fitFont(ctx, p.title, 900, (sq ? 92 : 108) * u * k, 40 * u, maxTW, font); y += f * 0.95;
         on(() => { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = t.dark ? 18 * u : 0; ctx.fillStyle = t.ink; ctx.fillText(p.title, W / 2, y); ctx.restore(); }); y += 18 * u * k; }
-      if (p.hl) { const short = String(p.hl).length <= 4; const f = fitFont(ctx, p.hl, 900, (short ? (sq ? 104 : 128) : (sq ? 150 : 200)) * u * k, 56 * u, maxTW, font); y += f * 0.92; const yy = y;
+      if (p.hl) { const f = fitFont(ctx, p.hl, 900, Math.min((sq ? 104 : 128) * u, H * 0.09) * k, 56 * u, maxTW, font); y += f * 0.92; const yy = y;
         on(() => { ctx.save(); ctx.shadowColor = t.glow; ctx.shadowBlur = 40 * u; ctx.fillStyle = goldFill(ctx, t, yy - f * 0.85, yy); ctx.fillText(p.hl, W / 2, yy); ctx.restore();
           if (t.dark && o.purpose !== 'memorial') { const hw = ctx.measureText(p.hl).width; sparkle(ctx, W / 2 + hw / 2 - 10 * u, yy - f * 0.78, 22 * u * k, t.gold[0]); sparkle(ctx, W / 2 - hw / 2 + 6 * u, yy - f * 0.1, 14 * u * k, t.gold[0]); } });
         y += 22 * u * k; }
@@ -326,7 +369,10 @@
     const midTop = y + 24 * u, midH = infoTop - 40 * u - midTop;
     if (hasMid && midH > 200 * u) { const ph = o.photos[0]; const pw = Math.min(W - 2 * pad - 60 * u, midH * 1.5), phh = midH;
       ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 30 * u; round(ctx, (W - pw) / 2, midTop, pw, phh, 26 * u); ctx.fillStyle = '#000'; ctx.fill(); ctx.restore();
-      photo(ctx, ph, (W - pw) / 2, midTop, pw, phh, 26 * u, o.gray, o.preview, font); ctx.strokeStyle = t.line; ctx.lineWidth = 3 * u; round(ctx, (W - pw) / 2, midTop, pw, phh, 26 * u); ctx.stroke(); }
+      const kf = !o.gray && SHAPE === 'basic' ? keyFlat(ph) : null;
+      if (kf) { softPanel(ctx, t, (W - pw) / 2, midTop, pw, phh, 26 * u); const s2 = sizeOf(kf); const kk = Math.min(pw * 0.86 / s2.w, phh * 0.86 / s2.h); ctx.save(); round(ctx, (W - pw) / 2, midTop, pw, phh, 26 * u); ctx.clip();
+        ctx.shadowColor = 'rgba(0,0,0,0.22)'; ctx.shadowBlur = 24 * u; ctx.shadowOffsetY = 10 * u; ctx.drawImage(kf, W / 2 - s2.w * kk / 2, midTop + phh / 2 - s2.h * kk / 2, s2.w * kk, s2.h * kk); ctx.restore(); }
+      else photo(ctx, ph, (W - pw) / 2, midTop, pw, phh, 26 * u, o.gray, o.preview, font); ctx.strokeStyle = t.line; ctx.lineWidth = 3 * u; round(ctx, (W - pw) / 2, midTop, pw, phh, 26 * u); ctx.stroke(); }
     // 정보 카드 (왼쪽) + 안내 카드 2개 (오른쪽)
     const notes = [p.n1 ? [p.n1, p.n1s] : null, p.n2 ? [p.n2, ''] : null].filter(Boolean);
     const qr = o.qr; const right = notes.length || qr;
@@ -356,6 +402,9 @@
     if (p.cta) { const cy = H - 50 * u - footH - ctaH; ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 20 * u; ctx.fillStyle = goldFill(ctx, t, cy, cy + ctaH); round(ctx, pad - 4 * u, cy, W - 2 * pad + 8 * u, ctaH, 26 * u); ctx.fill(); ctx.restore();
       ctx.fillStyle = t.ctaInk; ctx.textAlign = 'center'; ctx.font = `900 ${50 * u}px ${font}`; const cl = wrap(ctx, p.cta, W - 2 * pad - 60 * u, 2); const f = cl.length > 1 ? 44 : 50; ctx.font = `900 ${f * u}px ${font}`;
       const cl2 = wrapEven(ctx, p.cta, W - 2 * pad - 60 * u, 2); cl2.forEach((l, k) => ctx.fillText(l, W / 2, cy + ctaH / 2 + (k - (cl2.length - 1) / 2) * (f + 10) * u + f * 0.36 * u)); }
+    // 지역번호가 빠진 번호면 미리보기에만 알림 (저장 그림에는 안 나옴)
+    if (o.preview && p.foot && /^\d{3,4}-?\d{4}$/.test(String(p.foot).trim())) { ctx.save(); ctx.textAlign = 'center'; ctx.font = `700 ${26 * u}px ${font}`; const wt = '⚠ 지역번호를 넣어 주세요 (예: 041-201-7885)'; const ww = ctx.measureText(wt).width + 36 * u;
+      ctx.fillStyle = '#F5B800'; const wy = hasMid && midH > 200 * u ? midTop + 18 * u : infoTop - 70 * u; round(ctx, (W - ww) / 2, wy, ww, 46 * u, 12 * u); ctx.fill(); ctx.fillStyle = '#222'; ctx.textBaseline = 'middle'; ctx.fillText(wt, W / 2, wy + 23 * u); ctx.restore(); }
     // 맨 아래 한 줄
     if (p.foot) { ctx.textAlign = 'center'; ctx.font = `600 ${34 * u}px ${font}`; ctx.fillStyle = t.sub; const fy = H - 62 * u; const ft = wrap(ctx, p.foot, W - 260 * u, 1)[0] || ''; ctx.fillText(ft, W / 2, fy);
       const fw = ctx.measureText(ft).width; ctx.fillStyle = t.line; for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(W / 2 + d * (fw / 2 + 30 * u), fy - 11 * u, 5 * u, 0, Math.PI * 2); ctx.fill(); } }
