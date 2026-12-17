@@ -1,7 +1,7 @@
 'use client';
 // Gemini로 AI 이미지 만들기 도우미 (서버 연결 없음 · 비용 0원)
 // 장면 고르기 → 한글 프롬프트 자동 작성 → [복사하고 Gemini 열기] → 만든 이미지를 복사해 와서 [붙여넣기]
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Icon from '../Icon';
 import { makePrompt, sceneList, isEventKind } from '../../lib/scene-prompts';
 
@@ -23,7 +23,12 @@ export default function GeminiHelper({ industry, sub, goal, indName, defaultProd
   const productKind = !ev && PRODUCT_KINDS.includes(industry);
   const [open, setOpen] = useState(false);
   const [scene, setScene] = useState(scenes[0][0]);
-  useEffect(() => { setScene(scenes[0][0]); }, [industry, sub]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [flash, setFlash] = useState('');
+  const first = useRef(true);
+  useEffect(() => { setScene(scenes[0][0]);
+    if (first.current) { first.current = false; return undefined; }
+    setFlash(indName ? `✓ ${indName.replace(/^\P{L}+\s*/u, '')}에 맞게 장면·프롬프트를 바꿨어요` : '✓ 업종에 맞게 바꿨어요');
+    const tm = setTimeout(() => setFlash(''), 3500); return () => clearTimeout(tm); }, [industry, sub]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [withPhoto, setWithPhoto] = useState(productKind);
   useEffect(() => { setWithPhoto(productKind); }, [industry]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -44,7 +49,8 @@ export default function GeminiHelper({ industry, sub, goal, indName, defaultProd
   }
 
   return (
-    <div className="gem">
+    <div className={'gem' + (flash ? ' gemFlash' : '')}>
+      {flash && <p className="gemFlashMsg" role="status">{flash}</p>}
       <button type="button" className="gemHead" aria-expanded={open} onClick={toggle}>
         <span className="gemTitle"><Icon name="spark" size={20} style={{ color: '#7A5AF8', flex: 'none' }} /><span>Gemini로 AI 이미지 만들기<small>무료 · 내 구글 계정 · {goal === 'poster' ? '포스터용 사진' : '영상용 장면'}</small></span></span>
         <span aria-hidden="true">{open ? '▲' : '▼'}</span>
