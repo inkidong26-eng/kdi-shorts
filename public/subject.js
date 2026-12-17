@@ -50,7 +50,7 @@
   function alphaMask(mask) {
     const w = mask.width, h = mask.height, a = mk(w, h), g = a.getContext('2d');
     g.drawImage(mask, 0, 0); const id = g.getImageData(0, 0, w, h), d = id.data;
-    for (let i = 0; i < d.length; i += 4) { const t = Math.min(255, Math.max(0, (d[i + 3] - 70) * 1.6)); d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = t; }
+    for (let i = 0; i < d.length; i += 4) { const t = Math.min(255, Math.max(0, (d[i + 3] - 90) * 2.0)); d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = t; }
     g.putImageData(id, 0, 0);
     const s = mk(w / 6, h / 6); const sg = s.getContext('2d'); sg.imageSmoothingQuality = 'high'; sg.drawImage(a, 0, 0, s.width, s.height);
     const out = mk(w, h), og = out.getContext('2d'); og.imageSmoothingEnabled = true; og.imageSmoothingQuality = 'high';
@@ -81,7 +81,7 @@
     const v = g.createRadialGradient(w / 2, h * 0.48, Math.min(w, h) * 0.3, w / 2, h / 2, Math.max(w, h) * 0.72);
     v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,' + a + ')'); g.fillStyle = v; g.fillRect(0, 0, w, h);
   }
-  function bgFor(mode, base) {
+  function bgFor(mode, base, mask) {
     const w = base.width, h = base.height, c = mk(w, h), g = c.getContext('2d');
     if (mode === 'color') {
       const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#22357E'); gr.addColorStop(1, '#3B2A20'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -91,7 +91,13 @@
       let x = 7; const rnd = () => { x = (x * 16807) % 2147483647; return x / 2147483647; };
       for (let i = 0; i < 22; i++) { const cx = rnd() * w, cy = rnd() * h, r = (0.04 + rnd() * 0.1) * Math.max(w, h); const b = g.createRadialGradient(cx, cy, 0, cx, cy, r); b.addColorStop(0, 'rgba(255,255,255,0.55)'); b.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = b; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill(); }
     } else { // blur: the photo's own background, softly blurred and a bit darker
-      g.drawImage(blurOf(base, 22), 0, 0); g.fillStyle = 'rgba(20,16,12,0.18)'; g.fillRect(0, 0, w, h);
+      // 사람 자리를 비운 배경만 흐리게 → 머리카락 둘레에 사람 색이 번져 보이지 않게
+      g.drawImage(blurOf(base, 64), 0, 0);
+      if (mask) { const inv = mk(w, h), ig = inv.getContext('2d'); ig.drawImage(base, 0, 0); ig.globalCompositeOperation = 'destination-out';
+        const r = Math.max(2, Math.round(Math.max(w, h) * 0.012)); for (const [dx, dy] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, -r], [r, -r], [-r, r]]) ig.drawImage(mask, dx, dy);
+        g.drawImage(blurOf(inv, 64), 0, 0); g.drawImage(blurOf(inv, 22), 0, 0); }
+      else g.drawImage(blurOf(base, 22), 0, 0);
+      g.fillStyle = 'rgba(20,16,12,0.18)'; g.fillRect(0, 0, w, h);
     }
     return c;
   }
@@ -103,9 +109,9 @@
     const base = info.base, w = base.width, h = base.height;
     let c;
     if (info.person && info.mask) {
-      c = bgFor(mode, base); const g = c.getContext('2d');
+      c = bgFor(mode, base, info.mask); const g = c.getContext('2d');
       const p = mk(w, h), pg = p.getContext('2d'); pg.drawImage(info.mask, 0, 0); pg.globalCompositeOperation = 'source-in'; pg.drawImage(base, 0, 0);
-      g.save(); g.shadowColor = 'rgba(0,0,0,0.28)'; g.shadowBlur = Math.max(w, h) * 0.02; g.drawImage(p, 0, 0); g.restore();
+      g.save(); g.shadowColor = 'rgba(0,0,0,0.28)'; g.shadowBlur = Math.max(w, h) * 0.012; g.drawImage(p, 0, 0); g.restore();
     } else { // no person: soft spotlight on the original photo (center unchanged)
       c = mk(w, h); const g = c.getContext('2d'); g.drawImage(base, 0, 0); spotlight(g, w, h, 0.38);
     }

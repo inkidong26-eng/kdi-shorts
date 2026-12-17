@@ -89,7 +89,13 @@
       F.forEach(([fx, fy], k) => { const cx = x + (k % 2) * (cw + gap), cy = y + Math.floor(k / 2) * (ch + gap); ctx.save(); round(ctx, cx, cy, cw, ch, r * 0.6); ctx.clip(); coverF(ctx, el, cx, cy, cw, ch, fx, fy, 1.2); ctx.restore(); });
     }
   }
+  let PANEL = '#888888';
   function photo(ctx, el, x, y, w, h, r, gray, mark, font) {
+    if (!gray && SHAPE === 'basic' && typeof keyFlat === 'function') { const kf = keyFlat(el); // 회색·흰색 한 색 바탕 사진은 바탕만 정리
+      if (kf) { ctx.save(); round(ctx, x, y, w, h, r); ctx.clip(); const rg = ctx.createRadialGradient(x + w / 2, y + h * 0.45, 10, x + w / 2, y + h / 2, Math.max(w, h) * 0.7);
+        ctx.fillStyle = '#FFFFFF'; ctx.fillRect(x, y, w, h); rg.addColorStop(0, 'rgba(255,255,255,0)'); rg.addColorStop(1, PANEL + '40'); ctx.fillStyle = rg; ctx.fillRect(x, y, w, h);
+        const s2 = sizeOf(kf); const kk = Math.min(w * 0.88 / s2.w, h * 0.88 / s2.h); ctx.shadowColor = 'rgba(0,0,0,0.18)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 8;
+        ctx.drawImage(kf, x + w / 2 - s2.w * kk / 2, y + h / 2 - s2.h * kk / 2, s2.w * kk, s2.h * kk); ctx.restore(); return; } }
     if (SHAPE !== 'basic' && !SHAPE_DONE && !gray) { SHAPE_DONE = true; shaped(ctx, el, x, y, w, h, r); if (mark && tooSmall(el, w, h)) { /* shapes crop or shrink: no blur warning box */ } return; }
     const s = sizeOf(el); const k = Math.max(w / s.w, h / s.h); const dw = s.w * k, dh = s.h * k;
     ctx.save(); round(ctx, x, y, w, h, r); ctx.clip();
@@ -460,6 +466,7 @@
     SHAPE = ['circle', 'card', 'split', 'grid'].includes(o.shape) ? o.shape : 'basic'; SHAPE_DONE = false;
     const c0 = PAL[o.purpose === 'memorial' ? 'memorial' : (o.mood && PAL[o.mood] ? o.mood : 'shop')];
     const c = { bg: c0[0], dark: c0[1], acc: c0[2], card: c0[3] };
+    PANEL = c0[2];
     o.gray = o.purpose === 'memorial';
     const font = FONTS[o.font] || FONTS.sans;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;

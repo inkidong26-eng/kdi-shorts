@@ -274,11 +274,15 @@ body.busy #makeAnim{display:flex}
         <button class="pill" data-f="fill">꽉 채우기</button>
         <button class="pill" data-f="whole">전체 보기</button>
       </div>
-      <div class="row" id="decor" style="gap:6px;align-items:center"><span class="hint" style="width:100%">🎨 <b>사진 꾸미기</b> — 사진이 적어도 장면마다 색감·모양을 다르게 (액자·나눔·네 칸·따뜻한 색 등)</span><button class="pill" data-v="1">켜기</button><button class="pill" data-v="0">끄기 (원본 그대로)</button></div>
-      <p class="hint" style="margin:0">제품 색이 정확해야 하는 사진은 "끄기"를 고르세요. 첫 장면은 항상 원래 색에 가깝게 보여 줘요.</p>
-      <div class="row" id="bgMode" style="gap:6px;align-items:center"><span class="hint" style="width:100%">🎯 <b>주인공 강조</b> — 사람이 있으면 사람만 또렷하게, 배경만 바꿔요 (사람이 없으면 가운데를 밝게)</span><button class="pill" data-v="orig">원래 배경</button><button class="pill" data-v="blur">배경 흐리게</button><button class="pill" data-v="color">단색 배경</button><button class="pill" data-v="glow">빛 번짐</button></div>
-      <p class="hint" id="bgMsg" style="margin:0"></p>
       <p class="hint" id="lenInfo"></p>
+    </section>
+    <section class="card" id="decorCard">
+      <h2>🎨 사진 꾸미기 <span class="hint" style="font-weight:500">고르기만 하면 돼요</span></h2>
+      <div class="row" id="decor" style="gap:6px;align-items:center"><span class="hint" style="width:100%"><b>장면마다 모양 바꾸기</b> — 사진이 적어도 장면마다 색감·모양을 다르게 (액자·나눔·네 칸·따뜻한 색 등)</span><button class="pill" data-v="1">켜기</button><button class="pill" data-v="0">끄기 (원본 그대로)</button></div>
+      <p class="hint" style="margin:0">제품 색이 정확해야 하는 사진은 "끄기"를 고르세요. 첫 장면은 항상 원래 색에 가깝게 보여 줘요.</p>
+      <div class="row" id="bgMode" style="gap:6px;align-items:center"><span class="hint" style="width:100%">🎯 <b>주인공 강조</b> — 사람이 있으면 사람만 또렷하게, 배경만 바꿔요 (사람이 없으면 가운데를 밝게)</span><button class="pill" data-v="orig">원래 배경 (기본)</button><button class="pill" data-v="blur">배경 흐리게</button><button class="pill" data-v="color">단색 배경</button><button class="pill" data-v="glow">빛 번짐</button></div>
+      <p class="hint" style="margin:0">💡 주인공 강조를 켜면 처음 한 번 약 6MB를 내려받아요. 와이파이에서 켜면 좋아요. 켜면 색감 바꾸기는 빼고 모양만 바꿔서 겹치지 않게 해요.</p>
+      <p class="hint" id="bgMsg" style="margin:0"></p>
     </section>
     <section class="card">
       <h2><span class="n">4</span>장면 자막 (한 줄에 한 장면)</h2>
@@ -531,9 +535,9 @@ body.busy #makeAnim{display:flex}
 <script src="/engine/engine.js"></script>
 <script src="/engine/music.js"></script>
 <script src="/decor.js?v=5"></script>
-<script src="/subject.js?v=1"></script>
+<script src="/subject.js?v=2"></script>
 <script src="/engine/voices.js"></script>
-<script src="/poster.js?v=7"></script>
+<script src="/poster.js?v=8"></script>
 <script>
 /* 소리 안내표(AAC 설정) 바로잡기: 폰에서 만든 영상이 사진첩·카톡에서 소리 없이 나오던 문제.
    엔진은 그대로 두고, 브라우저의 AudioEncoder가 내보내는 AAC 안내표를 항상 맞는 값으로 채운다. */
@@ -764,19 +768,21 @@ try{S.decor=localStorage.getItem('kdi-decor')!=='0';}catch(e){}
 let DEC=null;
 function needWhole(el,rep){if(S.fit==='fill')return false;if(S.fit==='whole')return true;const w=el.naturalWidth||el.width||1,h=el.naturalHeight||el.height||1,ir=w/h,fr=S.aspect==='9:16'?9/16:16/9;
   if(rep>0)return false;if(S.aspect==='9:16'&&ir>1.15)return true;return Math.max(ir/fr,fr/ir)>1.35&&!(S.aspect==='9:16'&&ir>1.15&&rep>0);}
+// 주인공 강조를 켰으면 색감 바꾸기는 빼고 모양만 (효과가 겹치지 않게)
+const SHAPE_LOOKS=['card','frame'];function SEQ_NOW(){return S.bg!=='orig'?KDIDecor.SEQ.filter(l=>SHAPE_LOOKS.includes(l)):KDIDecor.SEQ;}
 function vidImages(){const base=images();DEC=null;if(!window.KDIDecor||!photosOf().length)return base;
   const pl=PL(S.len);const sz=E.SIZES[S.aspect];const photos=[...base.photos];const map=[],looks=[];const seen=new Map();
   pl.scenes.forEach((sc,i)=>{if(sc.kind!=='p'){map.push(null);looks.push(null);return;}
     const el=base.photos[sc.photo];const n=seen.get(sc.photo)||0;seen.set(sc.photo,n+1);
-    let look=!S.decor?(n===0&&needWhole(el,0)?'whole':null):n===0?(needWhole(el,0)?'whole-lite':'lite'):KDIDecor.SEQ[(n-1+sc.photo*3)%KDIDecor.SEQ.length]; // 다시 보일 때마다 다음 모양
+    let look=!S.decor?(n===0&&needWhole(el,0)?'whole':null):n===0?(needWhole(el,0)?'whole-lite':'lite'):SEQ_NOW()[(n-1+sc.photo*3)%SEQ_NOW().length]; // 다시 보일 때마다 다음 모양
     if(!look){map.push(null);looks.push(null);return;}
     const cv=KDIDecor.make(el,look,sz.w,sz.h);if(!cv||cv===el){map.push(null);looks.push(null);return;}
     photos.push(cv);map.push(photos.length-1);looks.push(look);});
   DEC={map,looks,n:base.photos.length};return {photos,logo:base.logo};}
 function decorUi(){document.querySelectorAll('#decor .pill').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===S.decor));}
 // 🎯 주인공 강조: 사람은 또렷하게, 배경만 바꿈(휴대폰 안에서 · 사진은 서버로 안 감)
-try{S.bg=localStorage.getItem('kdi-bg')||'blur';}catch(e){S.bg='blur';}
-if(!['orig','blur','color','glow'].includes(S.bg))S.bg='blur';
+try{S.bg=localStorage.getItem('kdi-bg2')||'orig';}catch(e){S.bg='orig';} // 기본은 원래 사진 (켤 때만 내려받기)
+if(!['orig','blur','color','glow'].includes(S.bg))S.bg='orig';
 const SUBJ=new Map();let SUBJ_RUN=null;
 function photoFor(el){if(S.bg==='orig'||!window.KDISubject)return el;const info=SUBJ.get(el);if(!info)return el;try{return KDISubject.render(el,info,S.bg);}catch(e){return el;}}
 async function prepSubjects(){if(S.bg==='orig'||!window.KDISubject)return;const todo=photosOf().filter(el=>!SUBJ.has(el));if(!todo.length)return;
@@ -797,6 +803,8 @@ function showSummary(){const pl=PL(S.len);const nv=pl.scenes.filter(x=>x.kind===
   if(tot>pl.total+0.5)h+=`<p class="warn">나레이션이 길어서 ${fmt(pl.total)} → ${fmt(tot)}로 늘어나요. 줄이려면 나레이션 글을 짧게 고쳐 주세요.</p>`;
   if(!window.VideoEncoder||!window.AudioEncoder)h+=`<p class="warn">⏱ 이 폰은 영상을 틀면서 녹화하는 방식이라 영상 길이(${fmt(tot)})만큼 시간이 걸려요. 만드는 동안 화면을 끄지 마세요.</p>`;
   try{const mv=missingVoices().length;if(mv)h+=`<p class="warn">🔊 나레이션 목소리 ${mv}줄을 먼저 만들고 영상을 만들어요. 조금 더 걸려요.</p>`;}catch(e){}
+  if(/KAKAOTALK/i.test(navigator.userAgent))h+=`<p class="warn">💬 지금 카카오톡 안에서 열려 있어요. 영상 저장이 안 될 수 있으니 맨 위 노란 띠에서 ${/Android/i.test(navigator.userAgent)?'크롬':'사파리'}로 연 뒤 만들어 주세요.</p>`;
+  if(lines().length)h+=`<p class="hint" style="margin:4px 0 0">📝 AI 자막은 사진을 보지 않고 써요. 4번 칸 자막이 사진 순서·내용과 맞는지 한 번 읽어 봐 주세요.</p>`;
   if(pl.short)h+=`<p class="warn">영상이 짧아서 고른 길이(${fmt(S.len)})보다 짧은 ${fmt(pl.total)}로 만들어요.</p>`;
   $('summary').innerHTML=h;}
 
@@ -895,6 +903,7 @@ async function autoCaptions(){const n=sceneCount(S.len);const cur=$('script').va
   if((S.purpose||'shop')==='shop'&&!$('sPhone').value.trim()&&!$('sAddr').value.trim())msg+=' 💡 전화·주소를 적으면 끝 화면에 나와요.';
   $('capExMsg').textContent=msg;}
 async function make(){
+  if(/KAKAOTALK/i.test(navigator.userAgent)&&!confirm('카카오톡 안에서는 다 만든 영상을 사진첩에 저장하지 못할 수 있어요. (이번 달 횟수는 쓰여요)\n\n[취소]를 누르고 맨 위 노란 띠의 "'+(/Android/i.test(navigator.userAgent)?'크롬':'사파리')+'로 열기"를 먼저 눌러 주세요.\n그래도 여기서 만들까요?'))return;
   if(S.out&&!S.busy&&!confirm('다시 만들면 이번 달 영상 횟수를 1회 더 써요. 다시 만들까요?\n(지금 영상은 위에서 저장할 수 있어요)'))return;
   stop();prevStop();if(missingVoices().length){$('status').textContent='나레이션 목소리를 만드는 중이에요…';if(!(await ensureVoices())){$('status').innerHTML='<span class="err">'+$('narrInfo').textContent+' 나레이션을 끄고 만들 수도 있어요.</span>';return;}rebuild();}
   if(!(await checkQuota()))return;
@@ -909,7 +918,7 @@ async function make(){
     const t0=Date.now();const STG=['사진을 준비하고 있어요','장면을 그리고 있어요','소리를 섞고 있어요','파일로 저장하고 있어요'];
     const prog=(p)=>{$('bar').style.width=(p*100).toFixed(1)+'%';const k=p<0.04?0:p<0.86?1:p<0.97?2:3;$('maStage').textContent=STG[k];
       document.querySelectorAll('#maSteps li').forEach((li,i)=>{li.className=i<k?'done':i===k?'on':'';});
-      const el=(Date.now()-t0)/1000;$('maLeft').textContent=p>0.06?`약 ${Math.max(1,Math.round(el/p*(1-p)))}초 남았어요 · 이 창을 그대로 두세요`:'잠시만 기다려 주세요';};prog(0);
+      const el=(Date.now()-t0)/1000;if(p>0.06){const est=Math.max(1,Math.round(el/p*(1-p)));left=Math.min(left,est);} $('maLeft').textContent=p>0.06?`약 ${left}초 남았어요 · 이 창을 그대로 두세요`:'잠시만 기다려 주세요';};let left=Infinity;prog(0); // 남은 시간은 줄어들기만
     let r;try{const vim=vidImages();r=await E.render(project(),vim,await audioFiles(),prog);}
     finally{if(noAudioEnc){try{window.VideoEncoder=VE;}catch(e){}}}
     $('bar').style.width='100%';
@@ -955,7 +964,7 @@ window.__setLen15=()=>{setLen(15);try{$('lenR').value=15;}catch(e){}};
 $('lenR').addEventListener('input',()=>{S.len=clampLen(+$('lenR').value);showLen();});
 $('lenR').addEventListener('change',()=>setLen(+$('lenR').value));
 $('lenRecBtn').onclick=()=>setLen(recLen());$('lenMinus').onclick=()=>setLen(S.len-5);$('lenPlus').onclick=()=>setLen(S.len+5);
-bgUi2();document.querySelectorAll('#bgMode .pill').forEach(b=>b.onclick=()=>{S.bg=b.dataset.v;try{localStorage.setItem('kdi-bg',S.bg);}catch(e){}bgUi2();if(S.bg==='orig'){$('bgMsg').textContent='원래 사진 그대로 써요.';}rebuild();if(S.ps){PDATA=posterData();pickPoster(S.ps,false);}});
+bgUi2();document.querySelectorAll('#bgMode .pill').forEach(b=>b.onclick=()=>{S.bg=b.dataset.v;try{localStorage.setItem('kdi-bg2',S.bg);}catch(e){}bgUi2();if(S.bg==='orig'){$('bgMsg').textContent='원래 사진 그대로 써요.';}rebuild();if(S.ps){PDATA=posterData();pickPoster(S.ps,false);}});
 decorUi();document.querySelectorAll('#decor .pill').forEach(b=>b.onclick=()=>{S.decor=b.dataset.v==='1';try{localStorage.setItem('kdi-decor',S.decor?'1':'0');}catch(e){}decorUi();apply(false);if(S.ps)pickPoster(S.ps,false);});
 document.querySelectorAll('#fits .pill').forEach(b=>b.onclick=()=>{document.querySelectorAll('#fits .pill').forEach(x=>x.classList.remove('on'));b.classList.add('on');S.fit=b.dataset.f;apply(false);});
 function thumbs(){$('thumbs').innerHTML=S.media.map((m,i)=>(m.kind==='photo'?`<div style="background-image:url('${m.el.src}')">`:`<div><video src="${m.url}#t=0.5" muted playsinline preload="metadata"></video><i>${m.ai?'✨':'🎬'} ${fmt(m.dur)}</i>`)
@@ -1224,7 +1233,7 @@ function factsCheck(){const w=[];const ev=S.purpose==='event'||S.purpose==='memo
     if(/\d[\d,]*\s*원|\d+\s*%|할인|무료|증정/.test(txt))w.push('가격·할인 내용이 있어요. 직접 확인한 내용인지 봐 주세요.');}
   return [...new Set(w)];}
 function renderCheck(id){const box=$(id);if(!box)return;const ev=S.purpose==='event'||S.purpose==='memorial';const w=factsCheck();
-  const items=['이름·날짜·장소·전화번호가 맞아요',ev?'행사 내용은 가족·주최 측과 확인했어요':'가격·효능 같은 사실은 제가 직접 확인했어요','사진과 이름을 공개해도 괜찮아요'];
+  const items=['이름·날짜·장소·전화번호가 맞아요',ev?'행사 내용은 가족·주최 측과 확인했어요':'가격·효능 같은 사실은 제가 직접 확인했어요','사진과 이름을 공개해도 괜찮아요'];if(id==='checkOut'&&lines().length)items.splice(1,0,'자막이 사진(장면)과 맞는지 영상을 끝까지 봤어요');
   box.innerHTML='<b>✅ 올리기 전 확인</b>'+(w.length?w.map(x=>'<p class="warnL">⚠ '+x+'</p>').join(''):'<p class="okL">자동 점검: 눈에 띄는 문제는 없어요.</p>')+
     items.map((t,i)=>`<label class="ck"><input type="checkbox" data-i="${i}">${t}</label>`).join('')+'<p class="hint ckDone" style="margin:0"></p>';
   const upd=()=>{const all=[...box.querySelectorAll('input')].every(x=>x.checked);box.querySelector('.ckDone').textContent=all?'✓ 확인 완료! 안심하고 올리세요.':'체크하지 않아도 저장은 돼요.';};

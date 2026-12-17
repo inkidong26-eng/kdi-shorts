@@ -5,6 +5,7 @@ import { checkToken, sameCode } from '../../../lib/session-token';
 import { isAdminRequest } from '../../../lib/admin-req';
 import { geminiKey } from '../../../lib/gemini-tts';
 import { bannedFor, findBanned } from '../../../lib/banned';
+import { opsLog } from '../../../lib/ops';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
@@ -101,6 +102,7 @@ export async function POST(req) {
     for (const k of ['date', 'time', 'items']) { const nums = (pt[k].match(/\d+/g) || []); if (nums.some((x) => !src.includes(x))) pt[k] = ''; }
     return Response.json({ ok: true, pt, flagged });
   } catch {
+    await opsLog('ai-fail-poster-text');
     return Response.json({ ok: false, error: 'AI가 글을 쓰지 못했어요. 잠시 뒤 다시 눌러 주세요.' }, { status: 502 });
   }
 }
