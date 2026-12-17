@@ -276,6 +276,18 @@
         for (let x = 0; x < w; x++) st.push(x, (h - 1) * w + x); for (let y = 0; y < h; y++) st.push(y * w, y * w + w - 1);
         while (st.length) { const p = st.pop(); if (bg[p] || !near(p)) continue; bg[p] = 1; const x = p % w;
           if (x > 0) st.push(p - 1); if (x < w - 1) st.push(p + 1); if (p >= w) st.push(p - w); if (p < w * (h - 1)) st.push(p + w); }
+        // 2단계: 바탕에 붙은 흰 빛 테두리(밝고 색이 옅은 곳)도 바탕으로
+        const halo = (p) => { const i = p * 4; const mn = Math.min(a[i], a[i + 1], a[i + 2]), mx = Math.max(a[i], a[i + 1], a[i + 2]); return mn > 200 && mx - mn < 45; };
+        for (let p = 0; p < w * h; p++) if (bg[p]) { const x = p % w; for (const q of [p - 1, p + 1, p - w, p + w]) if (q >= 0 && q < w * h && !bg[q] && Math.abs((q % w) - x) <= 1) st.push(q); }
+        while (st.length) { const p = st.pop(); if (bg[p] || !halo(p)) continue; bg[p] = 1; const x = p % w;
+          if (x > 0) st.push(p - 1); if (x < w - 1) st.push(p + 1); if (p >= w) st.push(p - w); if (p < w * (h - 1)) st.push(p + w); }
+        // 3단계: 주인공과 떨어진 작은 덩어리(바닥 그림자 등)는 지움
+        const lab = new Int32Array(w * h); const sizes = [0]; let id = 0;
+        for (let p0 = 0; p0 < w * h; p0++) { if (bg[p0] || lab[p0]) continue; id++; let c = 0; st.push(p0);
+          while (st.length) { const p = st.pop(); if (bg[p] || lab[p]) continue; lab[p] = id; c++; const x = p % w;
+            if (x > 0) st.push(p - 1); if (x < w - 1) st.push(p + 1); if (p >= w) st.push(p - w); if (p < w * (h - 1)) st.push(p + w); }
+          sizes.push(c); }
+        const big = Math.max(...sizes); for (let p = 0; p < w * h; p++) if (!bg[p] && sizes[lab[p]] < big * 0.04) bg[p] = 1;
         let n = 0; for (let p = 0; p < w * h; p++) n += bg[p];
         if (n > w * h * 0.2 && n < w * h * 0.92) {
           for (let p = 0; p < w * h; p++) if (bg[p]) a[p * 4 + 3] = 0;
