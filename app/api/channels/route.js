@@ -5,6 +5,7 @@ import { checkToken, sameCode } from '../../../lib/session-token';
 import { isAdminRequest } from '../../../lib/admin-req';
 import { geminiKey } from '../../../lib/gemini-tts';
 import { bannedFor, findBanned } from '../../../lib/banned';
+import { opsLog } from '../../../lib/ops';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
@@ -112,6 +113,7 @@ export async function POST(req) {
     }
     return Response.json({ ok: true, ...out, flagged });
   } catch {
+    await opsLog('ai-fail-channels');
     return Response.json({ ok: false, error: M.fail }, { status: 502 });
   }
 }

@@ -4,6 +4,7 @@
 import { checkToken, sameCode } from '../../../lib/session-token';
 import { isAdminRequest } from '../../../lib/admin-req';
 import { geminiKey } from '../../../lib/gemini-tts';
+import { opsLog } from '../../../lib/ops';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
@@ -104,6 +105,7 @@ export async function POST(req) {
     if (!letters.length) throw new Error('empty');
     return Response.json({ ok: true, letters });
   } catch {
+    await opsLog('ai-fail-letter');
     return Response.json({ ok: false, error: M.fail }, { status: 502 });
   }
 }

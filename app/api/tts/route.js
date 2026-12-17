@@ -3,6 +3,7 @@
 import { speak, geminiKey } from '../../../lib/gemini-tts';
 import { checkToken, sameCode } from '../../../lib/session-token';
 import { isAdminRequest } from '../../../lib/admin-req';
+import { opsLog } from '../../../lib/ops';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 const MAX_CHARS = 200;
@@ -36,6 +37,7 @@ export async function POST(req) {
     if (!teacher) countUse(String(body.sessionId));
     return Response.json({ ok: true, audio: w.toString('base64') });
   } catch {
+    await opsLog('ai-fail-tts');
     return Response.json({ ok: false, error: M.fail }, { status: 502 });
   }
 }
