@@ -375,7 +375,7 @@
     const TS = { s: 0.8, m: 1, l: 1.18 }[p.tsz] || 1; // 제목 크기 (작게·보통·크게)
     const y0 = 112 * u, limit = infoTop - 30 * u; let k = 1;
     while (k > 0.55 && top(y0, k, true) > limit) k -= 0.05;
-    const hasMid = !o.bgImg && o.photos && o.photos[0];
+    const hasMid = o.photos && o.photos[0]; /* 바탕 그림이 있어도 고른 사진은 액자로 올림 */
     const used = top(y0, k, true) - y0; const free = limit - y0 - used;
     // 가운데 그림이 없으면 위 글을 조금 내려 빈 곳을 줄이고, 어두운 틀에는 빛줄기를 그림
     const shift = !hasMid && free > 0 ? free * (o.bgImg ? 0.12 : 0.32) : 0;
@@ -399,14 +399,14 @@
         : [[x0, midTop, (W2 - g) / 2, (midH - g) / 2], [x0 + (W2 + g) / 2, midTop, (W2 - g) / 2, (midH - g) / 2], [x0, midTop + (midH + g) / 2, (W2 - g) / 2, (midH - g) / 2], [x0 + (W2 + g) / 2, midTop + (midH + g) / 2, (W2 - g) / 2, (midH - g) / 2]];
       const sv = SHAPE; SHAPE = 'basic';
       cells.forEach(([cx, cy, cw, ch], i) => { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.28)'; ctx.shadowBlur = 20 * u; round(ctx, cx, cy, cw, ch, r); ctx.fillStyle = t.dark ? '#000' : '#fff'; ctx.fill(); ctx.restore();
-        photo(ctx, P[i], cx, cy, cw, ch, r, o.gray, o.preview, font); ctx.strokeStyle = t.line; ctx.lineWidth = 2.5 * u; round(ctx, cx, cy, cw, ch, r); ctx.stroke(); });
+        photo(ctx, P[i], cx, cy, cw, ch, r, o.gray, o.preview, font); ctx.strokeStyle = o.bgImg ? '#FFFFFF' : t.line; ctx.lineWidth = (o.bgImg ? 7 : 2.5) * u; round(ctx, cx, cy, cw, ch, r); ctx.stroke(); });
       SHAPE = sv;
     } else if (hasMid && midH > 200 * u) { const ph = o.photos[0]; const pw = Math.min(W - 2 * pad - 60 * u, midH * 1.5), phh = midH;
       if (SHAPE === 'basic') { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 30 * u; round(ctx, (W - pw) / 2, midTop, pw, phh, 26 * u); ctx.fillStyle = '#000'; ctx.fill(); ctx.restore(); } // 모양(카드·원 등)을 고르면 검은 판을 깔지 않음
       const kf = !o.gray && SHAPE === 'basic' ? keyFlat(ph) : null;
       if (kf) { softPanel(ctx, t, (W - pw) / 2, midTop, pw, phh, 26 * u); const s2 = sizeOf(kf); const kk = Math.min(pw * 0.86 / s2.w, phh * 0.86 / s2.h); ctx.save(); round(ctx, (W - pw) / 2, midTop, pw, phh, 26 * u); ctx.clip();
         ctx.shadowColor = 'rgba(0,0,0,0.22)'; ctx.shadowBlur = 24 * u; ctx.shadowOffsetY = 10 * u; ctx.drawImage(kf, W / 2 - s2.w * kk / 2, midTop + phh / 2 - s2.h * kk / 2, s2.w * kk, s2.h * kk); ctx.restore(); }
-      else photo(ctx, ph, (W - pw) / 2, midTop, pw, phh, 26 * u, o.gray, o.preview, font); if (SHAPE === 'basic') { ctx.strokeStyle = t.line; ctx.lineWidth = 3 * u; round(ctx, (W - pw) / 2, midTop, pw, phh, 26 * u); ctx.stroke(); } }
+      else photo(ctx, ph, (W - pw) / 2, midTop, pw, phh, 26 * u, o.gray, o.preview, font); if (SHAPE === 'basic') { ctx.strokeStyle = o.bgImg ? '#FFFFFF' : t.line; ctx.lineWidth = (o.bgImg ? 7 : 3) * u; round(ctx, (W - pw) / 2, midTop, pw, phh, 26 * u); ctx.stroke(); } }
     // 정보 카드 (왼쪽) + 안내 카드 2개 (오른쪽)
     const notes = [p.n1 ? [p.n1, p.n1s] : null, p.n2 ? [p.n2, ''] : null].filter(Boolean);
     const qr = o.qr; const right = notes.length || qr;
