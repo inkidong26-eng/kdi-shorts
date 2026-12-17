@@ -386,11 +386,11 @@
     // 가운데: 배경 그림이 없으면 사진 한 장을 둥근 액자로
     const midTop = y + 24 * u, midH = infoTop - 40 * u - midTop;
     if (hasMid && midH > 200 * u) { const ph = o.photos[0]; const pw = Math.min(W - 2 * pad - 60 * u, midH * 1.5), phh = midH;
-      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 30 * u; round(ctx, (W - pw) / 2, midTop, pw, phh, 26 * u); ctx.fillStyle = '#000'; ctx.fill(); ctx.restore();
+      if (SHAPE === 'basic') { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 30 * u; round(ctx, (W - pw) / 2, midTop, pw, phh, 26 * u); ctx.fillStyle = '#000'; ctx.fill(); ctx.restore(); } // 모양(카드·원 등)을 고르면 검은 판을 깔지 않음
       const kf = !o.gray && SHAPE === 'basic' ? keyFlat(ph) : null;
       if (kf) { softPanel(ctx, t, (W - pw) / 2, midTop, pw, phh, 26 * u); const s2 = sizeOf(kf); const kk = Math.min(pw * 0.86 / s2.w, phh * 0.86 / s2.h); ctx.save(); round(ctx, (W - pw) / 2, midTop, pw, phh, 26 * u); ctx.clip();
         ctx.shadowColor = 'rgba(0,0,0,0.22)'; ctx.shadowBlur = 24 * u; ctx.shadowOffsetY = 10 * u; ctx.drawImage(kf, W / 2 - s2.w * kk / 2, midTop + phh / 2 - s2.h * kk / 2, s2.w * kk, s2.h * kk); ctx.restore(); }
-      else photo(ctx, ph, (W - pw) / 2, midTop, pw, phh, 26 * u, o.gray, o.preview, font); ctx.strokeStyle = t.line; ctx.lineWidth = 3 * u; round(ctx, (W - pw) / 2, midTop, pw, phh, 26 * u); ctx.stroke(); }
+      else photo(ctx, ph, (W - pw) / 2, midTop, pw, phh, 26 * u, o.gray, o.preview, font); if (SHAPE === 'basic') { ctx.strokeStyle = t.line; ctx.lineWidth = 3 * u; round(ctx, (W - pw) / 2, midTop, pw, phh, 26 * u); ctx.stroke(); } }
     // 정보 카드 (왼쪽) + 안내 카드 2개 (오른쪽)
     const notes = [p.n1 ? [p.n1, p.n1s] : null, p.n2 ? [p.n2, ''] : null].filter(Boolean);
     const qr = o.qr; const right = notes.length || qr;
@@ -446,14 +446,15 @@
     }
     // kakao 2:1 — 오른쪽 사진, 왼쪽 글 칸
     const pw = Math.round(W * 0.56);
-    ctx.fillStyle = c.dark; ctx.fillRect(0, 0, W, H);
+    const lum = (h) => { const n = parseInt(String(h).slice(1), 16); return ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11); }; const pan = lum(c.dark) < 40 ? '#1F2F5C' : c.dark; // 너무 검으면 남색으로
+    const pg = ctx.createLinearGradient(0, 0, W - pw, H); pg.addColorStop(0, pan); pg.addColorStop(1, c.acc); ctx.fillStyle = pan; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 0.35; ctx.fillStyle = pg; ctx.fillRect(0, 0, W - pw, H); ctx.globalAlpha = 1;
     if (ph) { ctx.save(); ctx.beginPath(); ctx.rect(W - pw, 0, pw, H); ctx.clip(); const s = sizeOf(ph); const k = Math.max(pw / s.w, H / s.h); ctx.drawImage(ph, W - pw + (pw - s.w * k) / 2, (H - s.h * k) / 2, s.w * k, s.h * k); ctx.restore();
-      const g = ctx.createLinearGradient(W - pw, 0, W - pw + 140, 0); g.addColorStop(0, c.dark); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(W - pw, 0, 140, H); }
+      const g = ctx.createLinearGradient(W - pw, 0, W - pw + 140, 0); g.addColorStop(0, pan); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(W - pw, 0, 140, H); }
     const x = 72, tw = W - pw - 100; ctx.textBaseline = 'alphabetic';
     if (name && name !== title) { ctx.fillStyle = c.acc === c.dark ? '#fff' : '#FFD84D'; ctx.font = `700 34px ${font}`; ctx.fillText(wrap(ctx, name, tw, 1)[0] || '', x, 150); }
     ctx.fillStyle = '#fff'; ctx.font = `900 ${title.length > 14 ? 84 : 104}px ${font}`;
     const lh = title.length > 14 ? 104 : 124; const tl = wrap(ctx, title, tw, 3); const ty = tl.length === 1 ? 330 : 270; tl.forEach((t, i) => ctx.fillText(t, x, ty + i * lh));
-    const sub = o.points[0] || o.line || '';
+    const sub = o.points[0] || o.line || o.intro || '';
     if (sub) { ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.font = `500 36px ${font}`; wrap(ctx, sub, tw, 2).forEach((t, i) => ctx.fillText(t, x, ty + 30 + tl.length * lh + i * 50)); }
     if (o.phone) { ctx.fillStyle = '#FFD84D'; ctx.font = `800 46px ${font}`; ctx.fillText('☎ ' + o.phone, x, H - 72); }
   }
