@@ -106,7 +106,7 @@
         ctx.putImageData(d, x, y); } catch (e) { /* 그대로 둠 */ }
     }
     ctx.restore();
-    if (mark && tooSmall(el, w, h)) {
+    if (mark && SMALL_K <= 1.05 && tooSmall(el, w, h)) { // 인쇄(A4)일 때만 알림
       ctx.save(); ctx.setLineDash([18, 12]); ctx.lineWidth = 8; ctx.strokeStyle = '#F5B800'; round(ctx, x + 4, y + 4, w - 8, h - 8, r); ctx.stroke();
       ctx.setLineDash([]); ctx.textAlign = 'left'; ctx.font = `700 28px ${font}`; const t = '⚠ 사진이 작아 흐릴 수 있어요'; const tw = ctx.measureText(t).width + 28;
       ctx.fillStyle = '#F5B800'; round(ctx, x + 16, y + 16, tw, 46, 12); ctx.fill(); ctx.fillStyle = '#222'; ctx.textBaseline = 'middle'; ctx.fillText(t, x + 30, y + 40);
@@ -120,6 +120,7 @@
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   }
   function infoBox(ctx, o, x, y, w, maxH, c, font) {
+    if (!o.addr && !o.phone && !o.line && !o.linkText && o.pt && o.pt.cta) o = { ...o, line: o.pt.cta }; // 주소·전화가 없으면 띠 문구를 넣음
     const info = [o.addr, o.phone].filter(Boolean).join('  ·  ');
     const rows = 1 + (info ? 1 : 0) + (o.line ? 1 : 0) + (o.linkText ? 1 : 0); let h = Math.min(maxH, 50 + rows * 58);
     if (o.qr) h = Math.max(h, Math.min(maxH, 200));
@@ -153,11 +154,12 @@
     ctx.fillStyle = c.dark; ctx.font = `900 ${sq ? 74 : 92}px ${font}`;
     const tl = wrap(ctx, o.title || o.name || '', W - 140, sq ? 1 : 2); const lh = sq ? 88 : 112;
     tl.forEach((l, i) => ctx.fillText(l, 70, y + lh - 18 + i * lh)); y += lh * tl.length + 22;
-    const ph = o.photos; const small = sq ? [] : ph.slice(1, 4);
+    const ph = o.photos; const two = !sq && ph.length === 2; const small = sq || two ? [] : ph.slice(1, 4); // 2장이면 반반
     let mainH = sq ? 400 : small.length ? 600 : 720;
     const boxH0 = sq ? 200 : 240; const footY0 = H - boxH0 - 50; const nPts = Math.min(o.points.length, sq ? 2 : 3);
-    if (ph[0] && !sq) { const slack = footY0 - 16 - (y + mainH + 22 + (small.length ? 228 : 0)) - nPts * 124 - 10; if (slack > 0) mainH += Math.min(slack, 520); }
-    if (ph[0]) { photo(ctx, ph[0], 70, y, W - 140, mainH, 26, o.gray, o.preview, font); y += mainH + 22; }
+    if (ph[0] && !sq) { const slack = footY0 - 16 - (y + mainH + 22 + (small.length ? 228 : 0)) - nPts * 124 - 10; if (slack > 0) mainH += Math.min(slack, nPts ? 520 : 1200); } // 자랑거리가 없으면 사진을 끝까지 크게
+    if (two) { const hw = (W - 140 - 18) / 2; const sv = SHAPE; SHAPE = 'basic'; photo(ctx, ph[0], 70, y, hw, mainH, 26, o.gray, o.preview, font); photo(ctx, ph[1], 70 + hw + 18, y, hw, mainH, 26, o.gray, o.preview, font); SHAPE = sv; y += mainH + 22; }
+    else if (ph[0]) { photo(ctx, ph[0], 70, y, W - 140, mainH, 26, o.gray, o.preview, font); y += mainH + 22; }
     if (small.length) { const gap = 18, sw = (W - 140 - gap * (small.length - 1)) / small.length;
       small.forEach((el, i) => photo(ctx, el, 70 + i * (sw + gap), y, sw, 200, 18, o.gray, o.preview, font)); y += 200 + 28; }
     const boxH = sq ? 200 : 240; const footY = H - boxH - 50;
@@ -293,7 +295,10 @@
           while (st.length) { const p = st.pop(); if (bg[p] || lab[p]) continue; lab[p] = id; c++; const x = p % w;
             if (x > 0) st.push(p - 1); if (x < w - 1) st.push(p + 1); if (p >= w) st.push(p - w); if (p < w * (h - 1)) st.push(p + w); }
           sizes.push(c); }
-        const big = Math.max(...sizes); for (let p = 0; p < w * h; p++) if (!bg[p] && sizes[lab[p]] < big * 0.04) bg[p] = 1;
+        const big = Math.max(...sizes); const mainId = sizes.indexOf(big);
+        let mb = 0; for (let p = 0; p < w * h; p++) if (lab[p] === mainId) { const y = (p / w) | 0; if (y > mb) mb = y; } // 주인공 아래 끝
+        const top = new Int32Array(sizes.length).fill(h); for (let p = 0; p < w * h; p++) if (!bg[p]) { const y = (p / w) | 0; if (y < top[lab[p]]) top[lab[p]] = y; }
+        for (let p = 0; p < w * h; p++) if (!bg[p] && lab[p] !== mainId && (sizes[lab[p]] < big * 0.06 || top[lab[p]] >= mb - h * 0.03)) bg[p] = 1; // 작은 덩어리·발밑 그림자 지움
         let n = 0; for (let p = 0; p < w * h; p++) n += bg[p];
         if (n > w * h * 0.2 && n < w * h * 0.92) {
           for (let p = 0; p < w * h; p++) if (bg[p]) a[p * 4 + 3] = 0;

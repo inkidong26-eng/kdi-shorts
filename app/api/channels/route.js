@@ -11,7 +11,7 @@ export const maxDuration = 60;
 
 const API = (process.env.GEMINI_API_BASE || 'https://generativelanguage.googleapis.com') + '/v1beta/models/';
 const MODELS = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-2.5-flash'];
-const DAY_LIMIT = 20;
+const DAY_LIMIT = process.env.VERCEL_ENV === 'preview' ? 5 : 20; // 시험용 주소는 아주 적게
 const USED = new Map();
 const today = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
 const used = (k) => { const u = USED.get(k); return u && u.day === today() ? u.n : 0; };

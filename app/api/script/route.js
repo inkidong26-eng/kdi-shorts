@@ -11,7 +11,7 @@ export const maxDuration = 60;
 
 const API = (process.env.GEMINI_API_BASE || 'https://generativelanguage.googleapis.com') + '/v1beta/models/';
 const MODELS = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-2.5-flash'];
-const DAY_LIMIT = 30; // 입장 표 1개당 하루 (서버 인스턴스별 대략치)
+const DAY_LIMIT = process.env.VERCEL_ENV === 'preview' ? 5 : 30; // 시험용 주소는 아주 적게 // 입장 표 1개당 하루 (서버 인스턴스별 대략치)
 const USED = new Map();
 const today = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
 const used = (k) => { const u = USED.get(k); return u && u.day === today() ? u.n : 0; };
@@ -19,7 +19,7 @@ const count = (k) => { if (USED.size > 5000) USED.clear(); USED.set(k, { day: to
 const M = {
   nokey: 'AI 글쓰기가 아직 준비되지 않았어요. (강사님이 설정 중)', bad: '요청을 읽지 못했어요.',
   nosession: '입장한 뒤에 쓸 수 있어요.', expired: '입장한 지 오래됐어요. 첫 화면에서 다시 들어와 주세요.',
-  noname: '가게(주인공·행사) 이름을 먼저 적어 주세요.', limit: '오늘 AI 글쓰기 횟수(30번)를 다 썼어요. 내일 다시 해 주세요.',
+  noname: '가게(주인공·행사) 이름을 먼저 적어 주세요.', limit: `오늘 AI 글쓰기 횟수(${DAY_LIMIT}번)를 다 썼어요. 내일 다시 해 주세요.`,
   fail: 'AI가 글을 쓰지 못했어요. 잠시 뒤 다시 눌러 주세요.',
 };
 const clip = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
