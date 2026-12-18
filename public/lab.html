@@ -475,7 +475,7 @@ body.busy #makeAnim{display:flex}
           </div>
         </div>
         <div id="pPhotoBox" style="display:none;flex-direction:column;gap:6px">
-          <p class="hint" style="margin:0"><b>📷 포스터에 넣을 사진</b> — 눌러서 넣기·빼기 (최대 4장) · ★ 누르면 그 사진이 크게 나와요</p>
+          <p class="hint" style="margin:0"><b>📷 포스터에 넣을 사진</b> — 눌러서 넣기·빼기 (최대 4장) · ★ 누르면 그 사진이 크게 나와요 · 바탕 그림을 쓸 때 모두 빼면 바탕만 크게 나와요</p>
           <div class="row" id="pPhotos" style="gap:8px"></div>
         </div>
         <details id="ptBox" open><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">✏️ 포스터 글 고치기</summary>
@@ -542,7 +542,12 @@ body.busy #makeAnim{display:flex}
 <script src="/decor.js?v=5"></script>
 <script src="/subject.js?v=2"></script>
 <script src="/engine/voices.js"></script>
-<script src="/poster.js?v=10"></script>
+<script src="/poster.js?v=11"></script>
+<script>
+// 시험용 주소에는 AI 열쇠가 없음 → 헷갈리지 않게 알려 줌 (실제 사이트는 그대로)
+(function(){if(/^(shorts\.kdi\.run|127\.0\.0\.1|localhost)$/.test(location.hostname))return;const f0=window.fetch.bind(window);
+window.fetch=async function(u,o){const r=await f0(u,o);if(r.status===503&&/\/api\/(poster-text|channels|script|letter|tts|poster-bg)/.test(String(u)))return new Response(JSON.stringify({ok:false,error:'시험용 주소에서는 AI가 꺼져 있어요. 실제 사이트(shorts.kdi.run)에서는 돼요.'}),{status:503,headers:{'Content-Type':'application/json'}});return r;};})();
+</script>
 <script>
 /* 소리 안내표(AAC 설정) 바로잡기: 폰에서 만든 영상이 사진첩·카톡에서 소리 없이 나오던 문제.
    엔진은 그대로 두고, 브라우저의 AudioEncoder가 내보내는 AAC 안내표를 항상 맞는 값으로 채운다. */
@@ -1345,13 +1350,15 @@ function posterData(){const caps=lines();const name=$('sName').value.trim();cons
     line:pts[0]===line?'':line,kind:S.indKo||'',intro:S.purpose==='shop'||!S.purpose?((S.indCaps||[])[0]||'').slice(0,24):'',mood:S.mood,purpose:S.purpose,_real:ph.length,
     letter:(S.purpose==='event'||S.purpose==='memorial')&&$('lPoster').checked?$('letter').value.replace(/\[[^\]]*\]/g,'').trim():''};}
 // 포스터 사진 고르기: S.pSel = 넣을 사진 번호 (첫 번째가 크게)
-function pSelFix(){const n=(PDATA&&PDATA._real)?PDATA.photos.length:0;if(!Array.isArray(S.pSel))S.pSel=[...Array(Math.min(4,n)).keys()];S.pSel=S.pSel.filter(i=>i<n);if(n&&!S.pSel.length)S.pSel=[0];return n;}
-function pPhotosUi(){const n=pSelFix();const box=$('pPhotoBox'),row=$('pPhotos');if(!box)return;box.style.display=n>1?'flex':'none';row.innerHTML='';
-  PDATA.photos.forEach((el,i)=>{const on=S.pSel.includes(i);const w=document.createElement('div');w.style.cssText='display:flex;flex-direction:column;align-items:center;gap:4px';
+function pBgIdx(){const n=(PDATA&&PDATA._real)?PDATA.photos.length:0;return S.ps&&S.ps.tpl==='premium'&&PB.mode==='photo'&&n?PB.idx%n:-1;} // 바탕으로 쓴 사진 번호
+function pHasBg(){return !!(S.ps&&S.ps.tpl==='premium'&&bgImgNow());}
+function pSelFix(){const n=(PDATA&&PDATA._real)?PDATA.photos.length:0;const bi=pBgIdx();if(!Array.isArray(S.pSel))S.pSel=[...Array(n).keys()].filter(i=>i!==bi).slice(0,4);S.pSel=S.pSel.filter(i=>i<n&&i!==bi);if(n&&!S.pSel.length&&!pHasBg()){const f=[...Array(n).keys()].find(i=>i!==bi);if(f!=null)S.pSel=[f];}return n;}
+function pPhotosUi(){const n=pSelFix();const box=$('pPhotoBox'),row=$('pPhotos');if(!box)return;box.style.display=n>1||(n&&pHasBg())?'flex':'none';row.innerHTML='';const bi=pBgIdx();
+  PDATA.photos.forEach((el,i)=>{if(i===bi)return;const on=S.pSel.includes(i);const w=document.createElement('div');w.style.cssText='display:flex;flex-direction:column;align-items:center;gap:4px';
     const b=document.createElement('button');b.type='button';b.className='pThumb'+(on?' on':'');b.setAttribute('aria-label',`사진 ${i+1} ${on?'빼기':'넣기'}`);
     const t=document.createElement('canvas');t.width=72;t.height=72;const g=t.getContext('2d');const sw=el.naturalWidth||el.width,sh=el.naturalHeight||el.height,k=Math.max(72/sw,72/sh);g.drawImage(el,(72-sw*k)/2,(72-sh*k)/2,sw*k,sh*k);b.appendChild(t);
     if(on){const m=document.createElement('span');m.className='pMark';m.textContent=S.pSel.indexOf(i)===0?'★':'✓';b.appendChild(m);}
-    b.onclick=()=>{if(on){if(S.pSel.length>1)S.pSel=S.pSel.filter(x=>x!==i);}else if(S.pSel.length<4)S.pSel=[...S.pSel,i];pPhotosUi();S.ps&&pickPoster(S.ps,false);};
+    b.onclick=()=>{if(on){if(S.pSel.length>1||pHasBg())S.pSel=S.pSel.filter(x=>x!==i);}else if(S.pSel.length<4)S.pSel=[...S.pSel,i];pPhotosUi();S.ps&&pickPoster(S.ps,false);};
     const st=document.createElement('button');st.type='button';st.className='pill';st.style.cssText='min-height:36px;padding:0 10px;font-size:14px';st.textContent=S.pSel.indexOf(i)===0?'★ 크게':'★';st.disabled=!on;st.setAttribute('aria-label',`사진 ${i+1} 크게`);
     st.onclick=()=>{S.pSel=[i,...S.pSel.filter(x=>x!==i)];pPhotosUi();S.ps&&pickPoster(S.ps,false);};
     w.appendChild(b);w.appendChild(st);row.appendChild(w);});}
@@ -1363,6 +1370,7 @@ async function drawPoster(ps,preview){if(ps.font==='serif')await KDIPoster.loadS
   const look=S.decor&&window.KDIDecor&&ps.look&&ps.look!=='orig'?ps.look:'orig';const shape=S.decor?(ps.shape||'basic'):'basic';
   let photos=look==='orig'?PDATA.photos:(PDATA.photos||[]).map(el=>KDIDecor.make(el,'g-'+look,0,0)||el);
   if(PDATA._real&&pSelFix())photos=S.pSel.map(i=>photos[i]).filter(Boolean);
+  else if(bgImg)photos=[]; // 샘플 그림은 바탕 그림 위에 올리지 않음
   return KDIPoster.draw({...PDATA,...ps,photos,shape,preview,qr,linkText,pt:S.pt||{},bgImg,wm:wmOn()});}
 function wmOn(){try{return localStorage.getItem('kdi-wm')!=='0';}catch(e){return true;}}
 function wmUi(){const v=wmOn()?'1':'0';document.querySelectorAll('#pWm .pill,#kitWm .pill').forEach(b=>b.classList.toggle('on',b.dataset.v===v));}
@@ -1378,6 +1386,7 @@ async function pickPoster(ps,save){const sizeChanged=S.ps&&S.ps.size!==ps.size;S
   document.querySelectorAll('#pShape .pill').forEach(x=>{x.classList.toggle('on',x.dataset.v===(ps.shape||'basic'));x.disabled=!S.decor;});
   if($('pDecorOff'))$('pDecorOff').textContent=S.decor?'':'사진 꾸미기가 꺼져 있어 원본 그대로 나와요. (3번 칸에서 켤 수 있어요)';
   document.querySelectorAll('#posterThumbs button').forEach(b=>b.classList.toggle('on',b.dataset.k===JSON.stringify(ps)));
+  if(PDATA)pPhotosUi();
   $('posterImg').src=(await drawPoster(ps,true)).toDataURL('image/jpeg',0.82);
   if(save)try{localStorage.setItem(PS_KEY,JSON.stringify(ps));}catch(e){}
   factsUi();if(typeof KIT!=='undefined'&&KIT&&KIT.seen)kitShow();}
