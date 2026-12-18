@@ -101,6 +101,12 @@ export async function POST(req) {
     // 사실 칸은 받은 정보에 없는 숫자가 있으면 비움 (지어내기 방지)
     const src = `${q.addr} ${q.phone} ${q.line} ${q.caps.join(' ')}`;
     for (const k of ['date', 'time', 'items']) { const nums = (pt[k].match(/\d+/g) || []); if (nums.some((x) => !src.includes(x))) pt[k] = ''; }
+    // 나머지 칸도 시간·날짜·금액·인원 같은 숫자 표현을 지어냈으면 비움 (예: 14시 정각, 3만 원, 20명)
+    const FACT = /\d+\s*(시|분|원|만\s*원|%|명|일|월|년|회|개월|주)|\d{1,2}:\d{2}/g;
+    for (const k of ['badge', 'title', 'hl', 'sub', 'n1', 'n1s', 'n2', 'cta', 'foot', 'p1', 'p2', 'p3']) {
+      const hits = (pt[k].match(FACT) || []).map((x) => (x.match(/\d+/) || [''])[0]);
+      if (hits.some((x) => !src.includes(x) && !q.name.includes(x))) pt[k] = '';
+    }
     return Response.json({ ok: true, pt, flagged });
   } catch {
     await opsLog('ai-fail-poster-text');

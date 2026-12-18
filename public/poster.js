@@ -120,6 +120,7 @@
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   }
   function infoBox(ctx, o, x, y, w, maxH, c, font) {
+    if (!o.addr && !o.phone && !o.line && !o.linkText && o.pt && o.pt.cta) o = { ...o, line: o.pt.cta }; // 주소·전화가 없으면 띠 문구를 넣음
     const info = [o.addr, o.phone].filter(Boolean).join('  ·  ');
     const rows = 1 + (info ? 1 : 0) + (o.line ? 1 : 0) + (o.linkText ? 1 : 0); let h = Math.min(maxH, 50 + rows * 58);
     if (o.qr) h = Math.max(h, Math.min(maxH, 200));
@@ -156,7 +157,7 @@
     const ph = o.photos; const two = !sq && ph.length === 2; const small = sq || two ? [] : ph.slice(1, 4); // 2장이면 반반
     let mainH = sq ? 400 : small.length ? 600 : 720;
     const boxH0 = sq ? 200 : 240; const footY0 = H - boxH0 - 50; const nPts = Math.min(o.points.length, sq ? 2 : 3);
-    if (ph[0] && !sq) { const slack = footY0 - 16 - (y + mainH + 22 + (small.length ? 228 : 0)) - nPts * 124 - 10; if (slack > 0) mainH += Math.min(slack, 520); }
+    if (ph[0] && !sq) { const slack = footY0 - 16 - (y + mainH + 22 + (small.length ? 228 : 0)) - nPts * 124 - 10; if (slack > 0) mainH += Math.min(slack, nPts ? 520 : 1200); } // 자랑거리가 없으면 사진을 끝까지 크게
     if (two) { const hw = (W - 140 - 18) / 2; const sv = SHAPE; SHAPE = 'basic'; photo(ctx, ph[0], 70, y, hw, mainH, 26, o.gray, o.preview, font); photo(ctx, ph[1], 70 + hw + 18, y, hw, mainH, 26, o.gray, o.preview, font); SHAPE = sv; y += mainH + 22; }
     else if (ph[0]) { photo(ctx, ph[0], 70, y, W - 140, mainH, 26, o.gray, o.preview, font); y += mainH + 22; }
     if (small.length) { const gap = 18, sw = (W - 140 - gap * (small.length - 1)) / small.length;
