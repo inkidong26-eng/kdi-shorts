@@ -53,7 +53,7 @@ function prompt({ store, industry, n, sec, userText, banned, purpose }) {
 사용자가 쓴 글(참고): ${userText || '(없음)'}
 나레이션 전체는 ${syl}음절 이내.
 ${EVENT_RULES[purpose](n)}`;
-  return `너는 한국 소상공인의 홍보 쇼츠 대본 작가야. 쉬운 우리말로, 어르신도 바로 이해하게 써.
+  return `너는 한국 소상공인의 홍보 쇼츠 대본 작가야. 쉬운 우리말로, 누구나 바로 이해하게 써.
 업종: ${industry || '알 수 없음'} / 영상 길이: ${sec}초 / 장면 수: ${n}
 가게 이름: ${store.name}
 자랑 한 줄: ${store.line || '(없음)'}
