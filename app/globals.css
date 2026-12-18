@@ -280,3 +280,5 @@ html[data-fs="2"] .fsz .act .actBtns{grid-template-columns:1fr}
 .gemDesc{margin:0;font-size:14.5px;line-height:1.5;color:#5A3E2B;background:#FFF7EE;border-radius:10px;padding:8px 12px}
 
 .gemFlash{animation:gemFl 1.2s ease 2;border-color:#5B7FD1}@keyframes gemFl{0%,100%{box-shadow:0 0 0 0 rgba(91,127,209,0)}50%{box-shadow:0 0 0 5px rgba(91,127,209,.35)}}.gemFlashMsg{margin:0;padding:9px 14px;background:#E7F5EC;color:#1E6B42;font-weight:700;font-size:14px}
+
+.guide1{border:2px solid #F2C94C;background:#FFFBEA}.guide1 .g1t{margin:0 0 6px;font-weight:800;font-size:19px}.guide1 .g1s{margin:0 0 10px;padding-left:0;list-style:none;display:grid;gap:6px;font-size:16px;line-height:1.5}
