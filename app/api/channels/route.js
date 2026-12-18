@@ -111,6 +111,7 @@ export async function POST(req) {
     for (const [k, t] of [['insta', out.insta], ['blog', out.blog.title + ' ' + out.blog.body], ['daangn', out.daangn.title + ' ' + out.daangn.body], ['kakao', out.kakao]]) {
       const hit = findBanned(t, banned); if (hit.length) flagged.push({ ch: k, words: hit });
     }
+    opsLog('use-ai-kit').catch(() => {});
     return Response.json({ ok: true, ...out, flagged });
   } catch {
     await opsLog('ai-fail-channels');

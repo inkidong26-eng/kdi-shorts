@@ -1406,7 +1406,8 @@ async function makePoster(){const m=$('posterMsg');m.textContent='포스터를 �
     const w=[];if(!PDATA._real)w.push('사진을 넣지 않아 샘플 그림으로 그렸어요.');if(!lines().length)w.push('자막(4번 칸)을 쓰면 제목과 핵심 줄이 채워져요.');
     m.textContent='✓ 다 그렸어요. '+w.join(' ');
   }catch(e){console.warn(e);m.textContent='포스터를 그리지 못했어요. 다시 눌러 주세요.';}finally{$('posterGo').disabled=false;}}
-async function savePoster(kind){if(!PDATA||!S.ps)return;const m=$('posterMsg');m.textContent='파일을 만들고 있어요…';
+function usePing(ev){try{fetch('/api/ping',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ev})}).catch(()=>{});}catch(e){}} // 개수만 셈
+async function savePoster(kind){if(!PDATA||!S.ps)return;usePing('poster');const m=$('posterMsg');m.textContent='파일을 만들고 있어요…';
   const c=await drawPoster(S.ps,false);
   const blob=kind==='pdf'?KDIPoster.pdf(c):await KDIPoster.png(c);const file=new File([blob],posterName()+(kind==='pdf'?'.pdf':'.png'),{type:blob.type});
   if(canShareFile(file)){try{await navigator.share({files:[file],title:'KDI SHORTS 포스터'});m.textContent='✓ 보냈어요.';return;}catch(e){if(e&&e.name==='AbortError'){m.textContent='';return;}}}
@@ -1441,7 +1442,7 @@ async function kitShow(ch){if(ch)KIT.ch=ch;const c=KIT_CH[KIT.ch];factsUi();
   $('kitImgInfo').textContent=c.imgInfo+(PDATA&&!PDATA._real?' · 사진을 넣으면 더 좋아요':'');
   try{const cv=await kitDraw();$('kitImg').src=cv.toDataURL('image/jpeg',0.82);$('kitImgInfo').textContent=c.imgInfo+(PDATA&&!PDATA._real?' · 사진을 넣으면 더 좋아요':'');}
   catch(e){console.warn(e);$('kitImgInfo').textContent='그림을 그리지 못했어요. 다시 눌러 주세요.';}}
-async function kitImgSave(){const m=$('kitMsg');const c=KIT_CH[KIT.ch];m.textContent='그림을 만들고 있어요…';
+async function kitImgSave(){usePing('kit');const m=$('kitMsg');const c=KIT_CH[KIT.ch];m.textContent='그림을 만들고 있어요…';
   try{const cv=await kitDraw();const blob=await KDIPoster.png(cv);const file=new File([blob],posterName()+'_'+c.name+'.png',{type:'image/png'});
     if(canShareFile(file)){try{await navigator.share({files:[file],title:'KDI SHORTS '+c.name+'용 그림'});m.textContent='✓ 보냈어요. "이미지 저장"을 고르면 사진첩에 들어가요.';$('kitNear').textContent='✓ 그림을 저장했으면 이제 ② 📤 글 바로 보내기를 누르세요.';return;}catch(e){if(e&&e.name==='AbortError'){m.textContent='';return;}}}
     const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);

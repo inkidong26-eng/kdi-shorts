@@ -103,6 +103,7 @@ export async function POST(req) {
     let letters = raw.slice(0, 3).map((x) => String(x || '').replace(/\\n/g, '\n').replace(/[#][^\s#]+/g, '').trim().slice(0, 500)).filter(Boolean);
     if (q.purpose === 'memorial') letters = letters.map((x) => x.replace(/!+/g, '.'));
     if (!letters.length) throw new Error('empty');
+    opsLog('use-ai-letter').catch(() => {});
     return Response.json({ ok: true, letters });
   } catch {
     await opsLog('ai-fail-letter');
