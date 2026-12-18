@@ -2,6 +2,7 @@
 // 관리자 화면: 추가 요청 승인 · 회원 검색 · 이번 달 사용량 · 정지/해제 (ADMIN_EMAILS 계정만)
 import { useCallback, useEffect, useState } from 'react';
 import Steps from '../Steps';
+import Daily from './Daily';
 
 const fmt = (d) => { try { return new Date(d).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
 const PROV = { google: '구글', kakao: '카카오', credential: '시험' };
@@ -42,6 +43,7 @@ export default function Admin() {
         {msg && <p className="ok" role="status">{msg}</p>}
         {d && (
           <>
+            <Daily />
             <div className="card">
               <h2 style={{ margin: 0 }}>추가 요청 <span className={'tag' + (d.requests.length ? ' warn' : '')}>{d.requests.length}건</span></h2>
               {!d.requests.length && <p className="hint">기다리는 요청이 없어요.</p>}

@@ -127,6 +127,7 @@ export async function POST(req) {
         if (hit.length) { flagged.push({ scene: i + 1, words: hit }); s[k] = ''; }
       }
     });
+    opsLog('use-ai-script').catch(() => {});
     return Response.json({ ok: true, captions: scenes.map((s) => s.caption), narration: scenes.map((s) => s.narration), flagged });
   } catch {
     await opsLog('ai-fail-script');

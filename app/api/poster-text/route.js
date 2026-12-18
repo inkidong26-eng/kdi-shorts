@@ -107,6 +107,7 @@ export async function POST(req) {
       const hits = (pt[k].match(FACT) || []).map((x) => (x.match(/\d+/) || [''])[0]);
       if (hits.some((x) => !src.includes(x) && !q.name.includes(x))) pt[k] = '';
     }
+    opsLog('use-ai-poster').catch(() => {});
     return Response.json({ ok: true, pt, flagged });
   } catch {
     await opsLog('ai-fail-poster-text');
