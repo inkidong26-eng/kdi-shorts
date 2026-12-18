@@ -7,6 +7,26 @@ import { authClient } from '../lib/authClient';
 import { externalUrl } from './KakaoEscape';
 import { startSession, rememberName, save as saveLocal, load as loadLocal } from '../lib/local';
 import { PinPad, PinSetup, PIN_KEYS, getLS, setLS } from './PinPad';
+
+// 처음 쓰는 분을 위한 3단계 안내 (한 번 닫으면 이 폰에서는 다시 안 보임)
+function FirstGuide() {
+  const KEY = 'kdi-guide-seen';
+  const [show, setShow] = useState(false);
+  useEffect(() => { try { setShow(!localStorage.getItem(KEY)); } catch { setShow(false); } }, []);
+  if (!show) return null;
+  const close = () => { try { localStorage.setItem(KEY, '1'); } catch { /* 저장 못 해도 닫기만 */ } setShow(false); };
+  return (
+    <div className="hcard guide1" role="note">
+      <p className="g1t">처음이세요? 이렇게 하면 돼요</p>
+      <ol className="g1s">
+        <li><b>① 사진 넣기</b> — 아래 <b>📷 사진으로 시작</b>을 눌러 가게 사진을 골라요</li>
+        <li><b>② 만들기</b> — 영상·포스터·매체 글 중 원하는 걸 눌러요 (AI가 글을 채워 줘요)</li>
+        <li><b>③ 저장·보내기</b> — <b>사진첩에 저장</b> 또는 <b>글 바로 보내기</b>로 카톡에 보내요</li>
+      </ol>
+      <button type="button" className="aBtn" onClick={close}>알겠어요, 다시 안 보기</button>
+    </div>
+  );
+}
 import { presetPatch } from '../lib/industries';
 
 // 빠른 시작: [업종 id, 제목, 설명, 넓게]
@@ -178,6 +198,7 @@ export default function MemberBox({ me, onRefresh }) {
           {out && <AskMore q={q} onDone={onRefresh} />}
           {me.profile.status === 'suspended' && <p className="err">이용이 잠시 멈춰 있어요. 관리자에게 문의해 주세요.</p>}
         </div>
+        <FirstGuide />
         {me.pin && (!me.pin.has || me.pin.locked) && !setupDone && !later && (
           <PinSetup email={me.email} title={me.pin.locked ? '🔢 잠긴 숫자를 새로 정해 주세요' : undefined}
             onSaved={() => { setSetupDone(true); onRefresh(); }}
