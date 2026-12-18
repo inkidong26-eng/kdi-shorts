@@ -542,7 +542,7 @@ body.busy #makeAnim{display:flex}
 <script src="/decor.js?v=5"></script>
 <script src="/subject.js?v=2"></script>
 <script src="/engine/voices.js"></script>
-<script src="/poster.js?v=11"></script>
+<script src="/poster.js?v=12"></script>
 <script>
 // 시험용 주소에는 AI 열쇠가 없음 → 헷갈리지 않게 알려 줌 (실제 사이트는 그대로)
 (function(){if(/^(shorts\.kdi\.run|127\.0\.0\.1|localhost)$/.test(location.hostname))return;const f0=window.fetch.bind(window);
@@ -1269,7 +1269,7 @@ function posterRecs(nPhotos){const ev=S.purpose==='event'||S.purpose==='memorial
   return r.map((x,k)=>({look:'orig',shape:'basic',...(p&&p.tpl&&k===0?{look:p.look||'orig',shape:p.shape||'basic'}:mix[k]||{}),...x,size:x.tpl==='premium'?sz:(sz==='story'?'a4':sz)}));}
 function posterName(){const d=new Date();const z=(x)=>String(x).padStart(2,'0');return 'KDI_poster_'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'_'+z(d.getHours())+z(d.getMinutes());}
 // ===== 고급형 포스터: 글 칸 · 바탕(색·내 사진·AI 배경) =====
-const PT_MAIN=['badge','title','hl','sub','p1','p2','p3','cta','foot'];
+const PT_MAIN=['hl','sub','p1','p2','p3'];
 const PT_KEY='kdi-poster-pt',PT_F=[['badge','맨 위 꼬리표','예: 원데이 특강'],['title','큰 제목','예: 행복과 성취의'],['hl','크게 강조할 말','예: 동행'],['sub','부제','예: 인생 2막 설계'],['p1','자랑거리 1 (✓ 표시로 들어가요)','예: 1:1 맞춤 수업'],['p2','자랑거리 2','예: 주말반 운영'],['p3','자랑거리 3','예: 첫 상담 무료'],['date','날짜','예: 2026. 12. 1. (화)'],['time','시간','예: 14:00–17:00'],['place','장소','예: 성정우체국 3층'],['items','준비물·추가 안내','예: 준비물: 노트북'],['n1','오른쪽 안내 (큰 글)','예: 10분 전 입실'],['n1s','오른쪽 안내 (작은 글)','예: 14시 정각에 시작'],['n2','오른쪽 두 번째 안내','예: 처음 오셔도 좋아요'],['cta','아래 띠 문구','예: 교육을 신청해 주세요'],['foot','맨 아래 한 줄','예: 많은 참여 바랍니다'],['logo','맨 위 이름','예: Life Re:Design']];
 const PB={mode:'color',idx:0,ai:null,scene:'',scenes:null};
 // 가게 이름이 문장일 때 띠 문구 (업종별)
@@ -1289,7 +1289,7 @@ function ptFields(){const box=$('ptFields');box.innerHTML='';
   const tz=document.createElement('div');tz.className='row';tz.id='ptSize';tz.innerHTML='<span class="hint" style="width:70px">제목 크기</span>'+[['s','작게'],['m','보통'],['l','크게']].map(([v,t])=>`<button class="pill" type="button" data-v="${v}">${t}</button>`).join('');
   box.appendChild(tz);const tzUi=()=>tz.querySelectorAll('.pill').forEach(b=>b.classList.toggle('on',b.dataset.v===((S.pt||{}).tsz||'m')));tzUi();
   tz.querySelectorAll('.pill').forEach(b=>b.onclick=()=>{S.pt={...S.pt,tsz:b.dataset.v};ptSave();tzUi();S.ps&&pickPoster(S.ps,false);});
-  const more=document.createElement('details');more.innerHTML='<summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">➕ 더 많은 칸 (날짜·시간·장소·안내)</summary>';const mb=document.createElement('div');mb.style.cssText='display:grid;gap:6px;margin-top:6px';more.appendChild(mb);
+  const more=document.createElement('details');more.innerHTML='<summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">➕ 더 많은 칸 (꼬리표·큰 제목·띠 문구·연락처·날짜·장소)</summary>';const mb=document.createElement('div');mb.style.cssText='display:grid;gap:6px;margin-top:6px';more.appendChild(mb);
   for(const [k,l,ph] of PT_F){const tgt=PT_MAIN.includes(k)?box:mb;const lab=document.createElement('label');lab.className='hint';lab.style.margin='0';lab.textContent=l;
     const i=document.createElement('input');i.value=(S.pt||{})[k]||'';i.placeholder=ph;i.maxLength=40;i.style.cssText='width:100%;height:44px;border:1px solid var(--line2);border-radius:10px;padding:0 10px;font:inherit;font-size:16px;color:var(--ink)';
     let tm;i.oninput=()=>{S.pt={...S.pt,[k]:i.value};ptSave();clearTimeout(tm);tm=setTimeout(()=>S.ps&&pickPoster(S.ps,false),400);};lab.appendChild(i);tgt.appendChild(lab);}
@@ -1300,7 +1300,7 @@ async function ptAi(){const m=$('ptMsg');const name=$('sName').value.trim();if(!
   try{const r=await fetch('/api/poster-text',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:sid,code:S.teacher||undefined,kind:S.indKo||'',purpose:S.purpose||'shop',
       name,addr:$('sAddr').value,phone:$('sPhone').value,line:$('sLine').value,caps:lines().slice(0,6)})});
     const j=await r.json().catch(()=>({}));if(!j.ok){m.innerHTML='<span class="err">'+(j.error||'글을 쓰지 못했어요.')+'</span>';return;}
-    S.pt={...j.pt,logo:(S.pt||{}).logo||''};ptSave();ptFields();await pickPoster(S.ps,false);
+    S.pt={...j.pt,logo:(S.pt||{}).logo||'',tsz:(S.pt||{}).tsz||'m'};ptSave();ptFields();await pickPoster(S.ps,false);
     m.textContent='✓ 채웠어요. 날짜·장소는 꼭 확인해 주세요.'+(j.flagged&&j.flagged.length?' (쓰면 안 되는 표현이 있던 칸은 비워 뒀어요)':'');
   }catch(e){m.innerHTML='<span class="err">인터넷 연결을 확인하고 다시 눌러 주세요.</span>';}finally{b.disabled=false;}}
 function bgUi(){const prem=S.ps&&S.ps.tpl==='premium';$('premOpts').hidden=!prem;$('premOpts').style.display=prem?'flex':'none';if(!prem)return;

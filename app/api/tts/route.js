@@ -7,7 +7,7 @@ import { opsLog } from '../../../lib/ops';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 const MAX_CHARS = 200;
-const DAY_LIMIT = 200; // 입장 표 1개당 하루 줄 수 (서버 인스턴스별 대략치)
+const DAY_LIMIT = process.env.VERCEL_ENV === 'preview' ? 30 : 200; // 시험용 주소는 아주 적게 // 입장 표 1개당 하루 줄 수 (서버 인스턴스별 대략치)
 const USED = new Map();
 const today = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
 function usedToday(token) { const u = USED.get(token); return u && u.day === today() ? u.n : 0; }
