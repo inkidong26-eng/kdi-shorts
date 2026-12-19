@@ -59,6 +59,7 @@ const ok = (name, cond, more = '') => { console.log(`${cond ? '✅' : '❌'} ${n
     ok('꾸미기: 로고 자리', s4 !== s3 && lgv[0] === 'flex' && lgv[2] === 'bl', JSON.stringify(lgv) + ' ' + (s4 !== s3));
     await p.evaluate(() => document.querySelector('#kitCard [data-ch="kakao"]').click()); await p.waitForTimeout(2500);
     ok('매체 꾸러미 카톡 그림', ((await p.getAttribute('#kitImg', 'src')) || '').length > 5000);
+    if (process.env.SHOT) { const d = await p.getAttribute('#kitImg', 'src'); require('fs').writeFileSync('/tmp/deco-kakao.jpg', Buffer.from(d.split(',')[1], 'base64')); }
     ok('글 바로 보내기 버튼', await p.locator('#kitSend').count() === 1);
     await p.click('#make');
     let made = false; for (let i = 0; i < 90; i++) { await p.waitForTimeout(2000); if (await p.isVisible('#out')) { made = true; break; } }

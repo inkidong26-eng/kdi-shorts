@@ -81,7 +81,8 @@ export default function Store() {
         if (f.size > MAX_VIDEO_MB * 1048576) { bad.push(`${f.name}: 영상이 너무 커요(1GB 넘음). 더 짧게 잘라서 넣어 주세요`); continue; }
         if (total + f.size > MAX_VIDEO_TOTAL_MB * 1048576) { bad.push(`${f.name}: 영상을 너무 많이 넣었어요(합계 1.5GB 넘음). 안 쓰는 영상을 빼고 다시 넣어 주세요`); continue; }
         total += f.size;
-        try { const info = await probeVideo(f); add.push({ kind: 'video', blob: f, dur: info.dur, url: URL.createObjectURL(f) }); }
+        try { const info = await probeVideo(f); add.push({ kind: 'video', blob: f, dur: info.dur, url: URL.createObjectURL(f) });
+          if (f.size > 250 * 1048576) bad.push(`${f.name}: 넣었어요. 다만 파일이 커서(250MB 넘음) 영상 속 원래 소리는 빠지고 그림만 써요. 소리가 필요하면 짧게 잘라서 넣어 주세요`); }
         catch { bad.push(`${f.name}: 이 폰에서 열 수 없는 영상이에요. 카메라로 다시 찍거나, 아이폰은 설정 → 카메라 → 포맷 → '높은 호환성'으로 바꿔 찍어 주세요`); }
       }
       await commit([...media, ...add]);

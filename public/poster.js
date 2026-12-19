@@ -381,6 +381,9 @@
     const TS = { s: 0.8, m: 1, l: 1.18 }[p.tsz] || 1; // 제목 크기 (작게·보통·크게)
     const y0 = 112 * u, limit = infoTop - 30 * u; let k = 1;
     while (k > 0.55 && top(y0, k, true) > limit) k -= 0.05;
+    { /* 사진이 있으면 사진 칸이 남도록 위 글을 조금 더 줄임 (정사각에서 사진이 빠지던 문제) */
+      const hm = o.photos && o.photos[0]; const pn = (o._pp || []).slice(0, 3).length; const side0 = sq && hm && pn; const ph0 = pn && !side0 ? pn * (sq ? 50 : 60) * u + 16 * u : 0;
+      if (hm) { const need = infoTop - 64 * u - ph0 - (side0 ? 170 : sq ? 210 : 240) * u; while (k > 0.6 && top(y0, k, true) > need) k -= 0.05; } }
     const hasMid = o.photos && o.photos[0]; /* 바탕 그림이 있어도 고른 사진은 액자로 올림 */
     const used = top(y0, k, true) - y0; const free = limit - y0 - used;
     // 가운데 그림이 없으면 위 글을 조금 내려 빈 곳을 줄이고, 어두운 틀에는 빛줄기를 그림
@@ -391,15 +394,20 @@
       sparkle(ctx, W * 0.72, ay - 22 * u, 20 * u, t.gold[0]); sparkle(ctx, W * 0.3, ay + 48 * u, 12 * u, t.gold[0]); }
     let y = top(y0 + shift, k, false);
     // 가운데: 배경 그림이 없으면 사진 한 장을 둥근 액자로
-    const pts = (o._pp || []).slice(0, 3); /* 고급형은 직접 쓴 자랑거리만 */ const ptsH = pts.length ? pts.length * (sq ? 50 : 60) * u + 16 * u : 0;
-    const midTop = y + 24 * u, midH = infoTop - 40 * u - midTop - ptsH;
+    const pts = (o._pp || []).slice(0, 3); /* 고급형은 직접 쓴 자랑거리만 */
+    const SIDE = sq && hasMid && pts.length > 0; /* 정사각: 사진 왼쪽 · 자랑거리 오른쪽 (세로 자리가 모자라서) */
+    const ptsH = pts.length && !SIDE ? pts.length * (sq ? 50 : 60) * u + 16 * u : 0;
+    const midTop = y + 24 * u, midH = infoTop - 40 * u - midTop - ptsH; const MINPH = (SIDE ? 140 : sq ? 150 : 200) * u;
+    const AX = SIDE ? pad + 10 * u : pad + 10 * u, AW = SIDE ? (W - 2 * pad) * 0.5 : W - 2 * pad - 20 * u; /* 사진 자리 */
     // 자랑거리 (✓ 줄) — 사진 아래
-    if (pts.length && midH + ptsH > 120 * u) { const fs = (sq ? 36 : 42) * u; const by = midTop + Math.max(0, midH) + 22 * u; ctx.textAlign = 'center';
+    if (SIDE && midH > MINPH) { const fs = 34 * u, lh = 56 * u, cx0 = AX + AW + 34 * u, cw = W - pad - 10 * u - cx0; const by = midTop + midH / 2 - (pts.length * lh) / 2 + fs * 0.85; ctx.textAlign = 'left';
+      pts.forEach((tx, i) => { const yy = by + i * lh; ctx.font = `800 ${fs}px ${font}`; ctx.fillStyle = t.dark ? t.gold[1] : t.line; ctx.fillText('✓', cx0, yy); ctx.fillStyle = t.ink; ctx.fillText(wrap(ctx, tx, cw - 44 * u, 1)[0] || '', cx0 + 44 * u, yy); }); ctx.textAlign = 'center'; }
+    else if (!SIDE && pts.length && midH + ptsH > 120 * u) { const fs = (sq ? 36 : 42) * u; const by = midTop + Math.max(0, midH) + 22 * u; ctx.textAlign = 'center';
       pts.forEach((tx, i) => { const yy = by + i * (sq ? 50 : 60) * u + fs * 0.85; ctx.font = `800 ${fs}px ${font}`; const t1 = wrap(ctx, tx, W - 2 * pad - 120 * u, 1)[0] || ''; const tw2 = ctx.measureText(t1).width;
         ctx.fillStyle = t.dark ? t.gold[1] : t.line; ctx.fillText('✓', W / 2 - tw2 / 2 - 30 * u, yy); ctx.fillStyle = t.ink; ctx.fillText(t1, W / 2 + 10 * u, yy); }); }
     // 사진 여러 장 (2: 나란히 · 3: 큰 것 1 + 작은 것 2 · 4: 네 칸)
     const nPh = hasMid ? Math.min(4, o.photos.length) : 0;
-    if (nPh >= 2 && midH > 200 * u) { const W2 = W - 2 * pad - 20 * u, x0 = (W - W2) / 2, g = 16 * u, r = 20 * u; const P = o.photos;
+    if (nPh >= 2 && midH > MINPH) { const W2 = AW, x0 = SIDE ? AX : (W - W2) / 2, g = 16 * u, r = 20 * u; const P = o.photos;
       const cells = nPh === 2 ? [[x0, midTop, (W2 - g) / 2, midH], [x0 + (W2 + g) / 2, midTop, (W2 - g) / 2, midH]]
         : nPh === 3 ? [[x0, midTop, W2 * 0.6 - g / 2, midH], [x0 + W2 * 0.6 + g / 2, midTop, W2 * 0.4 - g / 2, (midH - g) / 2], [x0 + W2 * 0.6 + g / 2, midTop + (midH + g) / 2, W2 * 0.4 - g / 2, (midH - g) / 2]]
         : [[x0, midTop, (W2 - g) / 2, (midH - g) / 2], [x0 + (W2 + g) / 2, midTop, (W2 - g) / 2, (midH - g) / 2], [x0, midTop + (midH + g) / 2, (W2 - g) / 2, (midH - g) / 2], [x0 + (W2 + g) / 2, midTop + (midH + g) / 2, (W2 - g) / 2, (midH - g) / 2]];
@@ -407,12 +415,12 @@
       cells.forEach(([cx, cy, cw, ch], i) => { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.28)'; ctx.shadowBlur = 20 * u; round(ctx, cx, cy, cw, ch, r); ctx.fillStyle = t.dark ? '#000' : '#fff'; ctx.fill(); ctx.restore();
         photo(ctx, P[i], cx, cy, cw, ch, r, o.gray, o.preview, font); ctx.strokeStyle = o.bgImg ? '#FFFFFF' : t.line; ctx.lineWidth = (o.bgImg ? 7 : 2.5) * u; round(ctx, cx, cy, cw, ch, r); ctx.stroke(); });
       SHAPE = sv;
-    } else if (hasMid && midH > 200 * u) { const ph = o.photos[0]; const pw = Math.min(W - 2 * pad - 60 * u, midH * 1.5), phh = midH;
-      if (SHAPE === 'basic') { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 30 * u; round(ctx, (W - pw) / 2, midTop, pw, phh, 26 * u); ctx.fillStyle = '#000'; ctx.fill(); ctx.restore(); } // 모양(카드·원 등)을 고르면 검은 판을 깔지 않음
+    } else if (hasMid && midH > MINPH) { const ph = o.photos[0]; const pw = Math.min(SIDE ? AW : W - 2 * pad - 60 * u, midH * 1.5), phh = midH; const PX = SIDE ? AX + (AW - pw) / 2 : (W - pw) / 2;
+      if (SHAPE === 'basic') { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 30 * u; round(ctx, PX, midTop, pw, phh, 26 * u); ctx.fillStyle = '#000'; ctx.fill(); ctx.restore(); } // 모양(카드·원 등)을 고르면 검은 판을 깔지 않음
       const kf = !o.gray && SHAPE === 'basic' ? keyFlat(ph) : null;
-      if (kf) { softPanel(ctx, t, (W - pw) / 2, midTop, pw, phh, 26 * u); const s2 = sizeOf(kf); const kk = Math.min(pw * 0.86 / s2.w, phh * 0.86 / s2.h); ctx.save(); round(ctx, (W - pw) / 2, midTop, pw, phh, 26 * u); ctx.clip();
-        ctx.shadowColor = 'rgba(0,0,0,0.22)'; ctx.shadowBlur = 24 * u; ctx.shadowOffsetY = 10 * u; ctx.drawImage(kf, W / 2 - s2.w * kk / 2, midTop + phh / 2 - s2.h * kk / 2, s2.w * kk, s2.h * kk); ctx.restore(); }
-      else photo(ctx, ph, (W - pw) / 2, midTop, pw, phh, 26 * u, o.gray, o.preview, font); if (SHAPE === 'basic') { ctx.strokeStyle = o.bgImg ? '#FFFFFF' : t.line; ctx.lineWidth = (o.bgImg ? 7 : 3) * u; round(ctx, (W - pw) / 2, midTop, pw, phh, 26 * u); ctx.stroke(); } }
+      if (kf) { softPanel(ctx, t, PX, midTop, pw, phh, 26 * u); const s2 = sizeOf(kf); const kk = Math.min(pw * 0.86 / s2.w, phh * 0.86 / s2.h); ctx.save(); round(ctx, PX, midTop, pw, phh, 26 * u); ctx.clip();
+        ctx.shadowColor = 'rgba(0,0,0,0.22)'; ctx.shadowBlur = 24 * u; ctx.shadowOffsetY = 10 * u; ctx.drawImage(kf, PX + pw / 2 - s2.w * kk / 2, midTop + phh / 2 - s2.h * kk / 2, s2.w * kk, s2.h * kk); ctx.restore(); }
+      else photo(ctx, ph, PX, midTop, pw, phh, 26 * u, o.gray, o.preview, font); if (SHAPE === 'basic') { ctx.strokeStyle = o.bgImg ? '#FFFFFF' : t.line; ctx.lineWidth = (o.bgImg ? 7 : 3) * u; round(ctx, PX, midTop, pw, phh, 26 * u); ctx.stroke(); } }
     // 정보 카드 (왼쪽) + 안내 카드 2개 (오른쪽)
     const notes = [p.n1 ? [p.n1, p.n1s] : null, p.n2 ? [p.n2, ''] : null].filter(Boolean);
     const qr = o.qr; const right = notes.length || qr;
@@ -444,7 +452,7 @@
       const cl2 = wrapEven(ctx, p.cta, W - 2 * pad - 60 * u, 2); cl2.forEach((l, k) => ctx.fillText(l, W / 2, cy + ctaH / 2 + (k - (cl2.length - 1) / 2) * (f + 10) * u + f * 0.36 * u)); }
     // 지역번호가 빠진 번호면 미리보기에만 알림 (저장 그림에는 안 나옴)
     if (o.preview && p.foot && /^\d{3,4}-?\d{4}$/.test(String(p.foot).trim())) { ctx.save(); ctx.textAlign = 'center'; ctx.font = `700 ${26 * u}px ${font}`; const wt = '⚠ 지역번호를 넣어 주세요 (예: 041-201-7885)'; const ww = ctx.measureText(wt).width + 36 * u;
-      ctx.fillStyle = '#F5B800'; const wy = hasMid && midH > 200 * u ? midTop + 18 * u : infoTop - 70 * u; round(ctx, (W - ww) / 2, wy, ww, 46 * u, 12 * u); ctx.fill(); ctx.fillStyle = '#222'; ctx.textBaseline = 'middle'; ctx.fillText(wt, W / 2, wy + 23 * u); ctx.restore(); }
+      ctx.fillStyle = '#F5B800'; const wy = hasMid && midH > MINPH ? midTop + 18 * u : infoTop - 70 * u; round(ctx, (W - ww) / 2, wy, ww, 46 * u, 12 * u); ctx.fill(); ctx.fillStyle = '#222'; ctx.textBaseline = 'middle'; ctx.fillText(wt, W / 2, wy + 23 * u); ctx.restore(); }
     // 맨 아래 한 줄
     if (p.foot) { ctx.textAlign = 'center'; ctx.font = `600 ${34 * u}px ${font}`; ctx.fillStyle = t.sub; const fy = H - 62 * u; const ft = wrap(ctx, p.foot, W - 260 * u, 1)[0] || ''; ctx.fillText(ft, W / 2, fy);
       const fw = ctx.measureText(ft).width; ctx.fillStyle = t.line; for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(W / 2 + d * (fw / 2 + 30 * u), fy - 11 * u, 5 * u, 0, Math.PI * 2); ctx.fill(); } }
@@ -517,7 +525,7 @@
     const font = FONTS[o.font] || FONTS.sans;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d'); ctx.fillStyle = c.bg; ctx.fillRect(0, 0, W, H);
-    if (o.size === 'kakao' || o.size === 'daangn') { photoCard(ctx, o, W, H, c, font); if (o.wm !== false) { ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.font = `500 20px ${FONTS.sans}`; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic'; ctx.fillText('KDI SHORTS로 만들었어요', W - 24, H - 16); ctx.textAlign = 'left'; } return cv; }
+    if (o.size === 'kakao' || o.size === 'daangn') { photoCard(ctx, o, W, H, c, font); decoDraw(ctx, o, W, H, font); /* 꾸러미 그림에도 딱지·로고 */ if (o.wm !== false) { ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.font = `500 20px ${FONTS.sans}`; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic'; ctx.fillText('KDI SHORTS로 만들었어요', W - 24, H - 16); ctx.textAlign = 'left'; } return cv; }
     if (o.tpl === 'premium') premium(ctx, o, W, H, font);
     else {
       if (o.tpl !== 'invite') { ctx.fillStyle = c.acc; ctx.fillRect(0, 0, W, 16); }
