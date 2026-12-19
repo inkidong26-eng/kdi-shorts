@@ -234,6 +234,7 @@
     cream: { dark: false, bg: ['#FFF9F0', '#FBEBD8', '#F4D9C2'], ink: '#4A2C1C', sub: '#7A5440', gold: ['#E6A57E', '#C9775A', '#A85A44'], line: '#C9775A', card: 'rgba(255,255,255,0.72)', cardLine: 'rgba(201,119,90,0.55)', ctaInk: '#FFFFFF', glow: 'rgba(255,200,170,0.6)' },
     green: { dark: false, bg: ['#F5FBF6', '#E1F3E6', '#C9E8D3'], ink: '#173D29', sub: '#3F6650', gold: ['#5CC08A', '#2E8B57', '#1E6B42'], line: '#2E8B57', card: 'rgba(255,255,255,0.75)', cardLine: 'rgba(46,139,87,0.5)', ctaInk: '#FFFFFF', glow: 'rgba(160,230,190,0.6)' },
     quiet: { dark: false, bg: ['#FAFAF8', '#F0EFEA', '#E6E4DD'], ink: '#2A2A2A', sub: '#555555', gold: ['#8A8A86', '#6B6B67', '#4F4F4C'], line: '#9A9A95', card: 'rgba(255,255,255,0.8)', cardLine: 'rgba(120,120,115,0.45)', ctaInk: '#FFFFFF', glow: 'rgba(255,255,255,0)' },
+    pink: { dark: false, bg: ['#FFF6F8', '#FCE4EC', '#F8CFDC'], ink: '#5A1E36', sub: '#8A4A63', gold: ['#F48FB1', '#E05A8A', '#B83B6B'], line: '#E05A8A', card: 'rgba(255,255,255,0.75)', cardLine: 'rgba(224,90,138,0.5)', ctaInk: '#FFFFFF', glow: 'rgba(255,190,210,0.6)' },
   };
   function goldFill(ctx, t, y0, y1) { const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, t.gold[0]); g.addColorStop(0.55, t.gold[1]); g.addColorStop(1, t.gold[2]); return g; }
   function sparkle(ctx, x, y, r, color) {
@@ -480,6 +481,26 @@
     if (o.phone) { ctx.fillStyle = '#FFD84D'; ctx.font = `800 46px ${font}`; ctx.fillText('☎ ' + o.phone, x, H - 72); }
   }
 
+  // 꾸미기: 강조 딱지(오른쪽 위, 로고가 거기 있으면 왼쪽 위) · 로고(모양·색 그대로, 크기·자리·진하기만)
+  function decoDraw(ctx, o, W, H, font) {
+    const d = o.deco || {}; const u = Math.min(W, H) / 1080; const lp = ['tl', 'tr', 'bl', 'br'].includes(d.lpos) && o.logoImg ? d.lpos : '';
+    if (lp) { const s = sizeOf(o.logoImg); const f = { s: 0.7, m: 1, l: 1.35 }[d.lsz] || 1; const k = Math.min(W * 0.2 * f / s.w, H * 0.11 * f / s.h);
+      const w = s.w * k, h = s.h * k, m = 40 * u; const x = lp[1] === 'l' ? m : W - m - w; const y = lp[0] === 't' ? m : H - m - h - (o.wm !== false ? 30 * u : 0);
+      ctx.save(); ctx.globalAlpha = Math.max(0.3, Math.min(1, +d.lop || 1)); ctx.drawImage(o.logoImg, x, y, w, h); ctx.restore(); }
+    const txt = String(d.stk || '').trim().slice(0, 8);
+    if (!txt || o.purpose === 'memorial') return;
+    const r = Math.min(W, H) * 0.1; const left = lp === 'tr'; const cx = left ? r + 36 * u : W - r - 36 * u; const cy = r + 44 * u;
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(left ? 0.2 : -0.2);
+    ctx.beginPath(); const n = 16; for (let i = 0; i < n * 2; i++) { const a = i * Math.PI / n; const rr = i % 2 ? r * 0.88 : r; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath();
+    ctx.shadowColor = 'rgba(0,0,0,0.28)'; ctx.shadowBlur = 16 * u; ctx.shadowOffsetY = 5 * u; ctx.fillStyle = '#E03131'; ctx.fill(); ctx.shadowColor = 'transparent';
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 4 * u; ctx.beginPath(); ctx.arc(0, 0, r * 0.74, 0, Math.PI * 2); ctx.stroke();
+    const words = txt.split(/\s+/); const ls = words.length > 1 ? [words[0], words.slice(1).join(' ')] : [txt];
+    ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const fs = Math.min(...ls.map((t) => fitFont(ctx, t, 900, r * (ls.length > 1 ? 0.5 : 0.62), 18 * u, r * 1.3, font)));
+    ctx.font = `900 ${fs}px ${font}`; ls.forEach((t, i) => ctx.fillText(t, 0, (i - (ls.length - 1) / 2) * fs * 1.08));
+    ctx.restore(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  }
+
   // opts: { tpl, font, size, title, points[], photos[], name, addr, phone, line, kind, mood, purpose, preview }
   function draw(opts) {
     const o = { ...opts, points: (opts.points || []).filter(Boolean), photos: (opts.photos || []).filter(Boolean) };
@@ -490,6 +511,8 @@
     const c0 = PAL[o.purpose === 'memorial' ? 'memorial' : (o.mood && PAL[o.mood] ? o.mood : 'shop')];
     const c = { bg: c0[0], dark: c0[1], acc: c0[2], card: c0[3] };
     PANEL = c0[2];
+    if (o.tpl !== 'premium' && o.themePick && THEMES[o.theme] && o.purpose !== 'memorial') { /* 고른 색 묶음을 다른 틀에도 */
+      const t = THEMES[o.theme]; c.bg = t.dark ? '#F7F4EE' : t.bg[0]; c.dark = t.dark ? t.bg[1] : t.ink; c.acc = t.gold[1]; PANEL = c.acc; }
     o.gray = o.purpose === 'memorial';
     const font = FONTS[o.font] || FONTS.sans;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -500,6 +523,7 @@
       if (o.tpl !== 'invite') { ctx.fillStyle = c.acc; ctx.fillRect(0, 0, W, 16); }
       ({ invite, grid }[o.tpl] || basic)(ctx, o, W, H, c, font);
     }
+    decoDraw(ctx, o, W, H, font);
     if (o.wm === false) { ctx.textAlign = 'left'; return cv; }
     ctx.fillStyle = o.tpl === 'premium' && (THEMES[o.theme] || THEMES.gold).dark && o.purpose !== 'memorial' ? 'rgba(255,255,255,0.45)' : '#999'; ctx.font = `500 22px ${FONTS.sans}`;
     if (o.tpl === 'premium') { ctx.textAlign = 'center'; ctx.fillText('KDI SHORTS로 만들었어요', W / 2, H - 6); } else { ctx.textAlign = 'right'; ctx.fillText('KDI SHORTS로 만들었어요', W - 64, H - 18); }
