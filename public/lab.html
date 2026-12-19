@@ -66,6 +66,7 @@ details summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--sub)}
 .thumbs .del:hover{background:var(--err)}
 .thumbs .ai,.thumbs .undo{position:absolute;right:4px;bottom:4px;height:28px;border-radius:999px;border:0;background:#FFD84D;color:#0B2F66;font:inherit;font-size:13px;font-weight:900;padding:0 9px;cursor:pointer}
 .thumbs .undo{background:rgba(255,255,255,.9)}
+.vcut{display:flex;gap:10px;align-items:center}.vcut video{width:60px;height:80px;flex:none;object-fit:cover;border-radius:8px;background:#1B2433}.vcutR{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.vcutR input{width:100%;height:44px;accent-color:var(--navy)}
 .thumbs .ai:disabled{opacity:.45;cursor:default}
 .thumbs .wait{position:absolute;inset:0;background:rgba(11,47,102,.72);display:grid;place-items:center;font-size:13px;font-weight:900;text-align:center;line-height:1.4}
 .aiPanel{border:2px solid #E0B400;background:#FFFBEA;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
@@ -255,12 +256,18 @@ body.busy #makeAnim{display:flex}
       </details>
     </section>
     <section class="card">
-      <h2><span class="n">3</span>화면 비율과 길이</h2>
+      <h2><span class="n">3</span>화면 비율과 길이 · 영상 쓸 부분</h2>
       <div class="row" id="aspects">
         <button class="pill on" data-a="9:16">세로 9:16</button>
         <button class="pill" data-a="16:9">가로 16:9</button>
       </div>
       <p class="hint" id="aspHint" style="margin:0;display:none;color:#9A5B12">💡 인스타 릴스·유튜브 쇼츠·카톡에는 <b>세로</b>가 화면을 꽉 채워요. 가로는 유튜브·TV 화면용이에요.</p>
+      <div id="vcutBox" hidden style="border:1px solid var(--line2);border-radius:12px;padding:10px 12px;background:#fff">
+        <b style="color:var(--navy)">✂️ 영상에서 쓸 부분 고르기</b>
+        <p class="hint" style="margin:2px 0 8px">막대를 밀어 <b>어디부터</b> 쓸지 고르세요. 원본 영상은 그대로예요. 얼마나 쓸지는 아래 '영상 길이'로 정해요.</p>
+        <div id="vcutList" style="display:flex;flex-direction:column;gap:10px"></div>
+        <p class="hint" id="vcutBig" style="margin:6px 0 0;color:var(--err)"></p>
+      </div>
       <div id="lens" style="display:flex;flex-direction:column;gap:6px">
         <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span style="font-size:14px;font-weight:700">영상 길이</span><span><b id="lenVal" style="font-size:18px;color:var(--ind)"></b> <small class="hint" id="lenScenes"></small></span></div>
         <div style="position:relative;padding:18px 0 2px"><span id="lenRec" aria-hidden="true" style="position:absolute;top:0;transform:translateX(-50%);font-size:11.5px;font-weight:900;color:#B07A00;white-space:nowrap"></span>
@@ -556,7 +563,7 @@ body.busy #makeAnim{display:flex}
 <script src="/decor.js?v=5"></script>
 <script src="/subject.js?v=2"></script>
 <script src="/engine/voices.js"></script>
-<script src="/poster.js?v=14"></script>
+<script src="/poster.js?v=15"></script>
 <script>
 // 시험용 주소에는 AI 열쇠가 없음 → 헷갈리지 않게 알려 줌 (실제 사이트는 그대로)
 (function(){if(/^(shorts\.kdi\.run|127\.0\.0\.1|localhost)$/.test(location.hostname))return;const f0=window.fetch.bind(window);
@@ -601,7 +608,7 @@ function samplePhotos(){
 function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=u;});}
 
 function lines(){return $('script').value.split('\n').map(s=>s.trim()).filter(Boolean);}
-function order(){return S.media.map(m=>m.kind==='video'?{kind:'v',dur:m.dur}:{kind:'p'});}
+function order(){return S.media.map(m=>m.kind==='video'?{kind:'v',dur:Math.max(0.5,(m.dur||0)-(m.vs||0)),vs:m.vs||0}:{kind:'p'});}
 function beatSec(){return bgmFile()?0.1:((window.KDIMusic&&KDIMusic.beat)?KDIMusic.beat(trackId()):0.5);}
 /* 영상이 있을 때: 클립을 원본 길이까지 쓰고, 6초 안팎 장면으로 나눠 이어 붙임 (엔진의 vin = 시작 위치 사용, 엔진은 그대로) */
 function PLV(len,o){const target=len-E.END_SEC;const nPhoto=o.filter(x=>x.kind==='p').length;const vids=o.filter(x=>x.kind==='v');
@@ -609,7 +616,7 @@ function PLV(len,o){const target=len-E.END_SEC;const nPhoto=o.filter(x=>x.kind==
   const vUse=want.map(d=>d*k);const usedV=vUse.reduce((a,b)=>a+b,0);const rem=nPhoto?Math.max(0,target-usedV):0;
   let nP=0;if(rem>=2.5){nP=Math.max(1,Math.round(rem/5.5));if(nPhoto>nP&&rem/nPhoto>=2.5)nP=nPhoto;}
   const pDur=nP?rem/nP:0;const scenes=[];let vi=0,pUsed=0,pi=0;
-  const pushV=(i)=>{const u=vUse[i];if(u<0.5)return;const n=Math.max(1,Math.ceil(u/6));const c=u/n;for(let j=0;j<n;j++)scenes.push({kind:'v',vi:i,vin:+(j*c).toFixed(3),dur:c});};
+  const pushV=(i)=>{const u=vUse[i];if(u<0.5)return;const n=Math.max(1,Math.ceil(u/6));const c=u/n;const st=vids[i].vs||0;for(let j=0;j<n;j++)scenes.push({kind:'v',vi:i,vin:+(st+j*c).toFixed(3),dur:c});};
   for(const x of o){if(x.kind==='v'){pushV(vi);vi++;}else if(pUsed<nP){scenes.push({kind:'p',photo:pi++,dur:pDur});pUsed++;}}
   while(pUsed<nP){scenes.push({kind:'p',photo:nPhoto?pi++%nPhoto:pi++,dur:pDur});pUsed++;}
   const body=scenes.reduce((a,b)=>a+b.dur,0);
@@ -837,6 +844,7 @@ function showSummary(){const pl=PL(S.len);const nv=pl.scenes.filter(x=>x.kind===
   if(pl.repeats)h+=`<p class="warn">사진 ${nPh}장 → 장면 ${pl.scenes.length}개라 같은 사진을 <b>다른 부분을 크게</b> 해서 다시 보여 줘요. 사진을 더 넣거나${S.len>15?' <button class="btn" type="button" style="min-height:44px;padding:0 12px" onclick="window.__setLen15&&window.__setLen15()">15초로 줄이기</button>':''} 하면 더 좋아요.</p>`;
   if(tot>pl.total+0.5)h+=`<p class="warn">나레이션이 길어서 ${fmt(pl.total)} → ${fmt(tot)}로 늘어나요. 줄이려면 나레이션 글을 짧게 고쳐 주세요.</p>`;
   if(!window.VideoEncoder||!window.AudioEncoder)h+=`<p class="warn">⏱ 이 폰은 영상을 틀면서 녹화하는 방식이라 영상 길이(${fmt(tot)})만큼 시간이 걸려요. 만드는 동안 화면을 끄지 마세요.</p>`;
+  else if(tot>60)h+=`<p class="warn">⏱ ${fmt(tot)}짜리 긴 영상이라 만드는 데 ${Math.max(1,Math.round(tot/60))}분 안팎 걸릴 수 있어요. 기다리는 동안 아래 매체 꾸러미에서 글을 먼저 받아 두세요. 화면은 끄지 마세요.</p>`;
   try{const mv=missingVoices().length;if(mv)h+=`<p class="warn">🔊 나레이션 목소리 ${mv}줄을 먼저 만들고 영상을 만들어요. 조금 더 걸려요.</p>`;}catch(e){}
   if(/KAKAOTALK/i.test(navigator.userAgent))h+=`<p class="warn">💬 지금 카카오톡 안에서 열려 있어요. 영상 저장이 안 될 수 있으니 맨 위 노란 띠에서 ${/Android/i.test(navigator.userAgent)?'크롬':'사파리'}로 연 뒤 만들어 주세요.</p>`;
   if(lines().length)h+=`<p class="hint" style="margin:4px 0 0">📝 AI 자막은 사진을 보지 않고 써요. 4번 칸 자막이 사진 순서·내용과 맞는지 한 번 읽어 봐 주세요.</p>`;
@@ -992,7 +1000,7 @@ function showLen(){const v=S.len,o=order(),pl=PL(v),nP=o.filter(x=>x.kind==='p')
   if(nP&&pl.photoScenes<nP){bad=true;t=`사진 ${nP}장 중 ${pl.photoScenes}장만 들어가요 → ${need?fmt(need)+' 이상으로':'오른쪽으로'} 밀어 주세요`;}
   else if(pl.repeats){bad=true;t='사진이 모자라 같은 사진이 반복돼요 → 왼쪽으로 줄이거나 사진을 더 넣어 주세요';}
   else if(nV&&pl.short){t=`영상이 짧아서 ${fmt(pl.total)}로 만들어요 (끝 화면 ${E.END_SEC}초 포함)`;}
-  else if(nV&&!nP&&o.filter(x=>x.kind==='v').reduce((a,x)=>a+(x.dur||0),0)>v-E.END_SEC+0.5){t=`✓ 영상 앞부분 ${fmt(v-E.END_SEC)}만 써요 → 끝까지 쓰려면 오른쪽으로 밀어 주세요`;}
+  else if(nV&&!nP&&o.filter(x=>x.kind==='v').reduce((a,x)=>a+(x.dur||0),0)>v-E.END_SEC+0.5){t=`✓ 영상 ${fmt(v-E.END_SEC)}만 써요 → 더 쓰려면 길이를 오른쪽으로 밀어 주세요`;}
   else if(o.length)t=`✓ 사진 ${nP}장${nV?` · 영상 ${nV}개`:''} 모두 들어가요`;
   if(v>60)t+=(t?' · ':'')+'1분이 넘으면 끝까지 안 보는 사람이 많아요(30~60초 권장)';
   $('lenFit').textContent=t;$('lenFit').style.color=bad?'var(--warn)':'var(--ok)';}
@@ -1004,7 +1012,7 @@ $('lenRecBtn').onclick=()=>setLen(recLen());$('lenMinus').onclick=()=>setLen(S.l
 bgUi2();document.querySelectorAll('#bgMode .pill').forEach(b=>b.onclick=()=>{S.bg=b.dataset.v;try{localStorage.setItem('kdi-bg2',S.bg);}catch(e){}bgUi2();if(S.bg==='orig'){$('bgMsg').textContent='원래 사진 그대로 써요.';}rebuild();if(S.ps){PDATA=posterData();pickPoster(S.ps,false);}});
 decorUi();document.querySelectorAll('#decor .pill').forEach(b=>b.onclick=()=>{S.decor=b.dataset.v==='1';try{localStorage.setItem('kdi-decor',S.decor?'1':'0');}catch(e){}decorUi();apply(false);if(S.ps)pickPoster(S.ps,false);});
 document.querySelectorAll('#fits .pill').forEach(b=>b.onclick=()=>{document.querySelectorAll('#fits .pill').forEach(x=>x.classList.remove('on'));b.classList.add('on');S.fit=b.dataset.f;apply(false);});
-function thumbs(){$('thumbs').innerHTML=S.media.map((m,i)=>(m.kind==='photo'?`<div style="background-image:url('${m.el.src}')">`:`<div><video src="${m.url}#t=0.5" muted playsinline preload="metadata"></video><i>${m.ai?'✨':'🎬'} ${fmt(m.dur)}</i>`)
+function thumbs(){$('thumbs').innerHTML=S.media.map((m,i)=>(m.kind==='photo'?`<div style="background-image:url('${m.el.src}')">`:`<div><video src="${m.url}#t=0.5" muted playsinline preload="metadata"></video><i>${m.ai?'✨':'🎬'} ${fmt(m.dur)}${m.big?' 🔇':''}</i>`)
   +`<span class="no">${i+1}</span><button type="button" class="del" data-i="${i}" aria-label="${i+1}번 ${m.kind==='photo'?'사진':'영상'} 빼기" title="빼기">×</button>`
   +(S.teacher&&m.kind==='photo'?`<button type="button" class="ai" data-i="${i}" ${AI.job?'disabled':''} aria-label="${i+1}번 사진을 AI 영상으로" title="AI 영상으로">✨</button>`:'')
   +(m.ai&&m.orig?`<button type="button" class="undo" data-i="${i}" aria-label="${i+1}번을 원래 사진으로" title="원래 사진으로 되돌리기">↩</button>`:'')
@@ -1012,7 +1020,19 @@ function thumbs(){$('thumbs').innerHTML=S.media.map((m,i)=>(m.kind==='photo'?`<d
   +`</div>`).join('');
   document.querySelectorAll('#thumbs .del').forEach(b=>b.onclick=()=>removeMedia(+b.dataset.i));
   document.querySelectorAll('#thumbs .ai').forEach(b=>b.onclick=()=>openAI(+b.dataset.i));
-  document.querySelectorAll('#thumbs .undo').forEach(b=>b.onclick=()=>undoAI(+b.dataset.i));}
+  document.querySelectorAll('#thumbs .undo').forEach(b=>b.onclick=()=>undoAI(+b.dataset.i));vcutUi();}
+/* 영상마다 '어디부터 쓸까요?' — 원본은 그대로, 쓰는 시작 위치만 정함 */
+let VCUT_T=null;
+function vcutUi(){const box=$('vcutBox');if(!box)return;const vs=S.media.map((m,i)=>[m,i]).filter(([m])=>m.kind==='video'&&m.dur>4);
+  box.hidden=!vs.length;if(!vs.length){$('vcutList').innerHTML='';$('vcutBig').textContent='';return;}
+  const tx=(m)=>`${fmt(m.vs||0)}부터 써요 · 남은 길이 ${fmt((m.dur||0)-(m.vs||0))}`;
+  const bigs=S.media.map((m,i)=>m.kind==='video'&&m.big?i+1:0).filter(Boolean);$('vcutBig').textContent=bigs.length?`🔇 ${bigs.join('·')}번 영상은 파일이 커서(250MB 넘음) 원래 소리 없이 그림만 써요. 소리가 필요하면 짧게 잘라서 다시 넣어 주세요.`:'';
+  $('vcutList').innerHTML=vs.map(([m,i])=>`<div class="vcut"><video src="${m.url}#t=${(m.vs||0)+0.1}" muted playsinline preload="metadata" data-i="${i}"></video><div class="vcutR"><b>${i+1}번 영상 <small class="hint">(전체 ${fmt(m.dur)})</small></b>
+    <input type="range" min="0" max="${Math.max(0,Math.floor((m.dur-2)*2)/2)}" step="0.5" value="${m.vs||0}" data-i="${i}" aria-label="${i+1}번 영상 시작 위치">
+    <span class="hint" id="vcutT${i}">${tx(m)}</span></div></div>`).join('');
+  document.querySelectorAll('#vcutList input').forEach(r=>{const i=+r.dataset.i,m=S.media[i];const pv=document.querySelector(`#vcutList video[data-i="${i}"]`);
+    r.oninput=()=>{m.vs=+r.value;$('vcutT'+i).textContent=tx(m);try{pv.currentTime=m.vs+0.1;}catch(e){}clearTimeout(VCUT_T);VCUT_T=setTimeout(()=>rebuild(),600);};
+    r.onchange=()=>{clearTimeout(VCUT_T);rebuild();};});}
 // ===== AI 사진 → 영상 (강사 전용, /api/i2v) =====
 // 한 번에 1개만 · 재료를 지우거나 순서를 바꿔도 '그 사진'을 찾아 바꿈 · 영상 만드는 중이면 끝난 뒤 바꿈
 const AI={job:null,sec:0,motion:'push',target:null};
@@ -1194,7 +1214,7 @@ function accSum(card){const id=card.dataset.acc;const ph=S.media.filter(m=>m.kin
     case 'media':return S.mediaLost&&!S.media.length?{t:'사진이 넘어오지 않았어요 — 눌러서 확인',w:1}:S.media.length?{t:`사진 ${ph}장${vd?' · 영상 '+vd+'개':''}`,ok:1}:{t:'아직 없어요 (샘플로 만들어요)',w:1};
     case 'store':{const n=$('sName').value.trim();if(!n)return {t:(ev?'이름':'가게 이름')+'이 비어 있어요',w:1};const f=factsCheck().filter(x=>/전화|날짜|이름/.test(x));
       return f.length?{t:f[0].replace(/\.$/,''),w:1}:{t:n+($('sPhone').value.trim()?' · '+$('sPhone').value.trim():''),ok:1};}
-    case 'len':return {t:`${S.aspect==='9:16'?'세로':'가로'} · ${fmt(DR?DR.total:PL(S.len).total)}`};
+    case 'len':{const cut=S.media.filter(m=>m.kind==='video'&&m.vs>0);return {t:`${S.aspect==='9:16'?'세로':'가로'} · ${fmt(DR?DR.total:PL(S.len).total)}${cut.length?' · ✂️ 영상 '+fmt(cut[0].vs)+'부터':(S.media.some(m=>m.kind==='video'&&m.dur>4)?' · ✂️ 쓸 부분 고르기':'')}`};}
     case 'text':{const n=lines().length;return n?{t:`자막 ${n}줄 · 나레이션 ${S.narrOn?'켬':'끔'}`,ok:1}:{t:'자막이 없어요 (✨ AI가 써 줘요)',w:1};}
     case 'fx':return {t:MK[S.mood]||'효과'};
     case 'sound':{const b=($('bgmNow').textContent||'').replace(/\s+/g,' ').trim();return {t:(b?b.replace(/^지금 배경음\s*[:：]\s*/,'').slice(0,24):'배경음')+(S.narrOn?' · 나레이션':'')};}
@@ -1404,8 +1424,8 @@ function decoUi(){if(!DECO)DECO=decoLoad();const STK_SET=['','오늘만','신메
   $('pLogoMore').style.display=has&&DECO.lpos!=='none'?'flex':'none';
   document.querySelectorAll('#pLogoSz .pill').forEach(x=>x.classList.toggle('on',x.dataset.v===DECO.lsz));
   document.querySelectorAll('#pLogoOp .pill').forEach(x=>x.classList.toggle('on',x.dataset.v===String(DECO.lop)));
-  $('pLogoMsg').textContent=has?'로고는 모양·색을 바꾸지 않고 자리·크기·진하기만 바꿔요.':'로고 그림이 아직 없어요. 아래 버튼으로 넣으면 자리를 고를 수 있어요.';}
-function decoSet(k,v){DECO={...DECO,[k]:v};decoSave();decoUi();if(S.ps)pickPoster(S.ps,false);}
+  $('pLogoMsg').textContent=has?(DECO.lpos==='bl'||DECO.lpos==='br'?'아래쪽 로고가 신청 띠·안내 글을 가리면 위쪽(↖ ↗)을 골라 보세요. 매체 꾸러미 그림에도 같이 들어가요.':'로고는 모양·색을 바꾸지 않고 자리·크기·진하기만 바꿔요. 매체 꾸러미 그림에도 같이 들어가요.'):'로고 그림이 아직 없어요. 아래 버튼으로 넣으면 자리를 고를 수 있어요.';}
+function decoSet(k,v){DECO={...DECO,[k]:v};decoSave();decoUi();if(S.ps)pickPoster(S.ps,false);try{if($('kitImg').getAttribute('src'))kitShow();}catch(e){}}
 function initDeco(){if(!DECO)DECO=decoLoad();
   document.querySelectorAll('#pStk .pill').forEach(b=>b.onclick=()=>{const v=b.dataset.v;if(v==='__own'){DECO={...DECO,own:true,stk:$('pStkOwn').value.trim()};decoSave();decoUi();$('pStkOwn').focus();if(S.ps)pickPoster(S.ps,false);}else{DECO={...DECO,own:false};decoSet('stk',v);}});
   let tm;$('pStkOwn').oninput=()=>{DECO={...DECO,own:true,stk:$('pStkOwn').value.trim().slice(0,8)};decoSave();clearTimeout(tm);tm=setTimeout(()=>S.ps&&pickPoster(S.ps,false),400);};
@@ -1585,7 +1605,7 @@ async function loadVideo(blob){
   el.onseeked=()=>{if(!S.playing&&DR)paint(lastT,true);};
   // 원래 소리: 아주 큰 영상(250MB 넘음)은 폰 메모리가 모자라 화면이 꺼질 수 있어 건너뜀 (그림은 그대로 씀)
   let audio=null;if(blob.size<=250*1048576){try{const ac=new AudioContext();audio=await ac.decodeAudioData(await blob.arrayBuffer());ac.close();}catch(e){/* 소리 없는 영상 */}}
-  return {el,url,dur:el.duration,audio};
+  return {el,url,dur:el.duration,audio,big:blob.size>250*1048576};
 }
 // 안드로이드 '공유 → KDI SHORTS'로 받은 파일 (서비스워커가 이 기기 안 'kdi-shorts-inbox'에 잠시 보관)
 function inboxTake(){return new Promise(res=>{try{const r=indexedDB.open('kdi-shorts-inbox',1);
@@ -1603,14 +1623,15 @@ async function fromInbox(){
   const box=await inboxTake();if(!box||!box.at||Date.now()-box.at>86400000)return;
   const msg=[];
   if(box.bgm&&box.bgm.blob){S.extBgm=new File([box.bgm.blob],box.bgm.name||'받은 음악.mp3',{type:box.bgm.type||box.bgm.blob.type||'audio/mpeg'});S.bgmStart=0;msg.push('받은 음악을 배경음으로 넣었어요');}
-  let addP=0,addV=0,skip=0;
+  let addP=0,addV=0,skip=0,bigSkip=0;
   for(const m of (box.media||[])){
     const nP=S.media.filter(x=>x.kind==='photo').length,nV=S.media.filter(x=>x.kind==='video').length;
     try{if(m.kind==='photo'){if(nP>=20){skip++;continue;}const b=await shrinkImg(m.blob);S.media.push({kind:'photo',el:await loadImg(b),blob:b});addP++;}
-      else if(m.kind==='video'){if(nV>=10||m.blob.size>300*1048576){skip++;continue;}const v=await loadVideo(m.blob);S.media.push({kind:'video',...v,blob:m.blob});addV++;}}catch(e){skip++;}
+      else if(m.kind==='video'){if(m.blob.size>300*1048576){bigSkip++;continue;}if(nV>=10){skip++;continue;}const v=await loadVideo(m.blob);S.media.push({kind:'video',...v,blob:m.blob});addV++;}}catch(e){skip++;}
   }
   if(addP||addV){thumbs();await aiSave();msg.push(`사진 ${addP}장 · 영상 ${addV}개를 재료 끝에 붙였어요`);}
   if(skip)msg.push(`${skip}개는 넣지 못했어요(개수 초과·열 수 없는 파일)`);
+  if(bigSkip)msg.push(`영상 ${bigSkip}개는 파일이 너무 커서(300MB 넘음) 못 넣었어요. 짧게 잘라서 다시 보내 주세요`);
   if(box.link&&!box.bgm&&!addP&&!addV)msg.push('링크만 받았어요. 수노 곡은 ⋯ → Download → MP3로 내려받은 파일을 공유해 주세요');
   if(msg.length){$('fromStore').textContent='📥 '+msg.join(' · ');$('sunoMsg').textContent=box.bgm?'✓ 공유로 받은 음악을 넣었어요. ▶ 미리보기로 들어 보세요.':'';}
 }
