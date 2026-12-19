@@ -603,7 +603,18 @@ function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectUR
 function lines(){return $('script').value.split('\n').map(s=>s.trim()).filter(Boolean);}
 function order(){return S.media.map(m=>m.kind==='video'?{kind:'v',dur:m.dur}:{kind:'p'});}
 function beatSec(){return bgmFile()?0.1:((window.KDIMusic&&KDIMusic.beat)?KDIMusic.beat(trackId()):0.5);}
-function PL(len){const o=order();if(!o.length||o.some(x=>x.kind==='v'))return E.plan(len,o);
+/* 영상이 있을 때: 클립을 원본 길이까지 쓰고, 6초 안팎 장면으로 나눠 이어 붙임 (엔진의 vin = 시작 위치 사용, 엔진은 그대로) */
+function PLV(len,o){const target=len-E.END_SEC;const nPhoto=o.filter(x=>x.kind==='p').length;const vids=o.filter(x=>x.kind==='v');
+  const want=vids.map(v=>Math.max(0,v.dur||0));const sumV=want.reduce((a,b)=>a+b,0);const cap=nPhoto?target*0.8:target;const k=sumV>cap&&sumV>0?cap/sumV:1;
+  const vUse=want.map(d=>d*k);const usedV=vUse.reduce((a,b)=>a+b,0);const rem=nPhoto?Math.max(0,target-usedV):0;
+  let nP=0;if(rem>=2.5){nP=Math.max(1,Math.round(rem/5.5));if(nPhoto>nP&&rem/nPhoto>=2.5)nP=nPhoto;}
+  const pDur=nP?rem/nP:0;const scenes=[];let vi=0,pUsed=0,pi=0;
+  const pushV=(i)=>{const u=vUse[i];if(u<0.5)return;const n=Math.max(1,Math.ceil(u/6));const c=u/n;for(let j=0;j<n;j++)scenes.push({kind:'v',vi:i,vin:+(j*c).toFixed(3),dur:c});};
+  for(const x of o){if(x.kind==='v'){pushV(vi);vi++;}else if(pUsed<nP){scenes.push({kind:'p',photo:pi++,dur:pDur});pUsed++;}}
+  while(pUsed<nP){scenes.push({kind:'p',photo:nPhoto?pi++%nPhoto:pi++,dur:pDur});pUsed++;}
+  const body=scenes.reduce((a,b)=>a+b.dur,0);
+  return {scenes,total:body+E.END_SEC,photoScenes:nP,repeats:nPhoto>0&&nP>nPhoto,short:body<target-0.5};}
+function PL(len){const o=order();if(o.some(x=>x.kind==='v'))return PLV(len,o);if(!o.length)return E.plan(len,o);
   const nP=o.length,target=len-E.END_SEC,per=target/nP;
   let n=per>=2.5&&per<=3.6?nP:per>3.6?Math.max(nP,Math.round(target/3.2)):Math.floor(target/2.5);n=Math.max(2,n);
   const bt=beatSec(),q=(x)=>Math.max(2,Math.round(x/bt)*bt);
@@ -755,7 +766,7 @@ function project(){
       const nb=S.narrOn&&!myVoice()?VCACHE.get(vkey(nl[i]||''))||null:null;
       const dur=nb?Math.max(sc.dur,nb.duration+E.NARR_LEAD+0.5):sc.dur;
       if(sc.kind==='v'){const v=vids[sc.vi];
-        return {caption,dur,narrBuf:nb,video:v.el,vin:0,audioBuf:v.audio,sound:S.vsound,crop:{x:.5,y:.5,zoomFrom:1.0,zoomTo:1.03,panX:0,fit:S.fit}};}
+        return {caption,dur,narrBuf:nb,video:v.el,vin:sc.vin||0,audioBuf:v.audio,sound:S.vsound,crop:{x:.5,y:.5,zoomFrom:1.0,zoomTo:1.03,panX:0,fit:S.fit}};}
       const di=DEC&&DEC.map[i]!=null?DEC.map[i]:null;
       if(di!=null&&DEC.looks[i]!=='lite'){const m=i%2?{zf:1.08,zt:1.0}:{zf:1.0,zt:1.08};return {caption,dur,narrBuf:nb,photo:di,crop:{x:.5,y:.5,zoomFrom:m.zf,zoomTo:m.zt,panX:0,fit:'fill'}};}
       return {caption,dur,narrBuf:nb,photo:di!=null?di:sc.photo,crop:photoCrop(i,sc,phs)};})};
@@ -820,7 +831,7 @@ async function prepSubjects(){if(S.bg==='orig'||!window.KDISubject)return;const 
 function bgUi2(){document.querySelectorAll('#bgMode .pill').forEach(b=>b.classList.toggle('on',b.dataset.v===S.bg));}
 function images(){const ph=photosOf().map(photoFor);return {photos:ph.length?ph:(SAMPLES||(SAMPLES=samplePhotos())),logo:S.logo||(ph.length?photoBadge(photosOf()[0]):null)};}
 function showSummary(){const pl=PL(S.len);const nv=pl.scenes.filter(x=>x.kind==='v').length;const np=pl.scenes.length-nv;const nPh=photosOf().length;
-  const tot=DR?DR.total:pl.total;let h=`🎬 만들 영상: <b>${S.aspect==='9:16'?'세로 9:16':'가로 16:9'} · ${fmt(tot)}</b> <span class="hint">— 장면 ${pl.scenes.length}개${nv?` (영상 ${nv} + 사진 ${np})`:''} + 끝 화면 ${E.END_SEC}초</span>`;
+  const tot=DR?DR.total:pl.total;let h=`🎬 만들 영상: <b>${S.aspect==='9:16'?'세로 9:16':'가로 16:9'} · ${fmt(tot)}</b> <span class="hint">— 장면 ${pl.scenes.length}개${nv?` (영상 장면 ${nv} + 사진 ${np})`:''} + 끝 화면 ${E.END_SEC}초</span>`;
   if(!S.media.length)h+=`<p class="warn">넣은 사진·영상이 없어 시험용 샘플 그림으로 만들어요.</p>`;
   if(nPh>pl.photoScenes&&pl.photoScenes>0)h+=`<p class="warn">사진 ${nPh}장 중 ${pl.photoScenes}장만 영상에 들어가요. 길이 막대를 오른쪽으로 밀면 더 많이 들어가요.</p>`;
   if(pl.repeats)h+=`<p class="warn">사진 ${nPh}장 → 장면 ${pl.scenes.length}개라 같은 사진을 <b>다른 부분을 크게</b> 해서 다시 보여 줘요. 사진을 더 넣거나${S.len>15?' <button class="btn" type="button" style="min-height:44px;padding:0 12px" onclick="window.__setLen15&&window.__setLen15()">15초로 줄이기</button>':''} 하면 더 좋아요.</p>`;
@@ -971,15 +982,17 @@ document.querySelectorAll('#aspects .pill').forEach(b=>b.onclick=()=>{document.q
 setTimeout(aspHint,0);
 // 영상 길이 막대(15초~2분): 끌면 숫자·안내만 바로 바뀌고, 손을 떼면 장면·소리를 다시 만듦
 const LMIN=15,LMAX=120,clampLen=(v)=>Math.max(LMIN,Math.min(LMAX,Math.round(v)));
-function needAll(){const o=order();const nP=o.filter(x=>x.kind==='p').length;if(!nP)return null;for(let l=LMIN;l<=LMAX;l++)if(E.plan(l,o).photoScenes>=nP)return l;return null;}
-function recLen(){const o=order();if(!o.length)return 30;const nP=o.filter(x=>x.kind==='p').length;const v=o.filter(x=>x.kind==='v').reduce((a,x)=>a+Math.min(x.dur||0,20),0);
+function needAll(){const o=order();const nP=o.filter(x=>x.kind==='p').length;if(!nP)return null;for(let l=LMIN;l<=LMAX;l++)if(PL(l).photoScenes>=nP)return l;return null;}
+function recLen(){const o=order();if(!o.length)return 30;const nP=o.filter(x=>x.kind==='p').length;const v=o.filter(x=>x.kind==='v').reduce((a,x)=>a+Math.min(x.dur||0,LMAX),0);
   let r=clampLen(nP*3+v+3);const n=needAll();if(n&&r<n)r=n;return r;}
-function showLen(){const v=S.len,o=order(),pl=E.plan(v,o),nP=o.filter(x=>x.kind==='p').length,nV=o.length-nP,rec=recLen(),need=needAll();
+function showLen(){const v=S.len,o=order(),pl=PL(v),nP=o.filter(x=>x.kind==='p').length,nV=o.length-nP,rec=recLen(),need=needAll();
   $('lenR').value=v;$('lenVal').textContent=fmt(v);$('lenScenes').textContent=`(장면 ${pl.scenes.length}개 · 끝 화면 ${E.END_SEC}초 포함)`;
   $('lenRec').style.left=((rec-LMIN)/(LMAX-LMIN)*100)+'%';$('lenRec').textContent='▼ 권장 '+fmt(rec);$('lenRecBtn').textContent=`⭐ 권장 길이로 (${fmt(rec)})`;
   let t='',bad=false;
   if(nP&&pl.photoScenes<nP){bad=true;t=`사진 ${nP}장 중 ${pl.photoScenes}장만 들어가요 → ${need?fmt(need)+' 이상으로':'오른쪽으로'} 밀어 주세요`;}
   else if(pl.repeats){bad=true;t='사진이 모자라 같은 사진이 반복돼요 → 왼쪽으로 줄이거나 사진을 더 넣어 주세요';}
+  else if(nV&&pl.short){t=`영상이 짧아서 ${fmt(pl.total)}로 만들어요 (끝 화면 ${E.END_SEC}초 포함)`;}
+  else if(nV&&!nP&&o.filter(x=>x.kind==='v').reduce((a,x)=>a+(x.dur||0),0)>v-E.END_SEC+0.5){t=`✓ 영상 앞부분 ${fmt(v-E.END_SEC)}만 써요 → 끝까지 쓰려면 오른쪽으로 밀어 주세요`;}
   else if(o.length)t=`✓ 사진 ${nP}장${nV?` · 영상 ${nV}개`:''} 모두 들어가요`;
   if(v>60)t+=(t?' · ':'')+'1분이 넘으면 끝까지 안 보는 사람이 많아요(30~60초 권장)';
   $('lenFit').textContent=t;$('lenFit').style.color=bad?'var(--warn)':'var(--ok)';}
