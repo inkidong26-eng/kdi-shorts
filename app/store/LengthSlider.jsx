@@ -6,11 +6,11 @@ export const LEN_MIN = 15;
 export const LEN_MAX = 120;
 const clampLen = (v) => Math.max(LEN_MIN, Math.min(LEN_MAX, Math.round(v)));
 
-// 권장 길이: 사진 1장 3초 + 영상 실제 길이(최대 20초) + 끝 화면 3초. 재료가 없으면 30초
+// 권장 길이: 사진 1장 3초 + 영상 실제 길이(끝까지) + 끝 화면 3초. 재료가 없으면 30초
 export function recommendLen(order) {
   if (!order.length) return 30;
   const nP = order.filter((o) => o.kind === 'photo').length;
-  const v = order.filter((o) => o.kind === 'video').reduce((a, o) => a + Math.min(o.dur || 0, 20), 0);
+  const v = order.filter((o) => o.kind === 'video').reduce((a, o) => a + Math.min(o.dur || 0, LEN_MAX), 0);
   let rec = clampLen(nP * 3 + v + 3);
   const need = minAllPhotos(order);
   if (need && rec < need) rec = need;

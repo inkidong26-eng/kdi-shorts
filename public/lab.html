@@ -457,7 +457,6 @@ body.busy #makeAnim{display:flex}
         <img id="posterImg" alt="고른 포스터 크게 보기" style="width:100%;max-width:440px;align-self:center;border:1px solid var(--line);border-radius:10px;box-shadow:var(--sh)">
         <button class="btn" id="pPhotoJump" type="button" style="display:none;align-self:center">📷 사진 바꾸기</button>
         <div id="premOpts" hidden style="display:flex;flex-direction:column;gap:10px">
-          <div class="row" id="pTheme"><span class="hint" style="width:44px">색</span><button class="pill" data-v="gold">👑 골드 프리미엄</button><button class="pill" data-v="navy">🌙 네이비 골드</button><button class="pill" data-v="cream">🌸 크림 플라워</button><button class="pill" data-v="green">🌿 그린 프레시</button></div>
           <div class="row" id="pBg"><span class="hint" style="width:44px">바탕</span><button class="pill" data-v="color">🎨 기본 색</button><button class="pill" data-v="photo">📷 내 사진</button><button class="pill" data-v="ai">✨ AI 배경</button></div>
           <div id="bgPhotoBox" hidden class="row" style="align-items:center"><span class="hint" id="bgPhotoInfo" style="margin:0"></span><button class="btn" id="bgPhotoNext" style="min-height:44px">다음 사진으로 →</button></div>
           <div id="bgAiBox" hidden style="display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#FBF9FF">
@@ -485,14 +484,28 @@ body.busy #makeAnim{display:flex}
             <div id="ptFields" style="display:grid;grid-template-columns:1fr;gap:6px"></div>
           </div>
         </details>
-        <details id="posterMore"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">🎨 더 바꾸기 (틀·글씨·크기)</summary>
+        <details id="pDeco" open><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">🎨 꾸미기 (크기·색·딱지·로고)</summary>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:6px">
+            <div class="row" id="pSize"><span class="hint" style="width:44px">크기</span><button class="pill" data-v="insta">📸 인스타 피드</button><button class="pill" data-v="story">📱 스토리·릴스·쇼츠</button><button class="pill" data-v="square">⬜ 정사각 (카톡·당근)</button><button class="pill" data-v="a4">🖨 A4 인쇄</button></div>
+            <div class="row" id="pTheme"><span class="hint" style="width:44px">색</span><button class="pill" data-v="gold">👑 골드 고급</button><button class="pill" data-v="navy">🌙 네이비 고급</button><button class="pill" data-v="cream">🌸 크림 따뜻함</button><button class="pill" data-v="green">🌿 그린 산뜻</button><button class="pill" data-v="quiet">⬜ 깔끔 화이트</button><button class="pill" data-v="pink">🌷 봄 핑크</button></div>
+            <div class="row" id="pStk"><span class="hint" style="width:44px">딱지</span><button class="pill" data-v="">없음</button><button class="pill" data-v="오늘만">오늘만</button><button class="pill" data-v="신메뉴">신메뉴</button><button class="pill" data-v="할인">할인</button><button class="pill" data-v="오픈 기념">오픈 기념</button><button class="pill" data-v="예약 환영">예약 환영</button><button class="pill" data-v="__own">✍ 직접 쓰기</button></div>
+            <label class="hint" id="pStkOwnLb" hidden style="margin:0">딱지 글 (8자까지)<input id="pStkOwn" maxlength="8" placeholder="예: 1+1 행사" style="width:100%;height:44px;border:1px solid var(--line2);border-radius:10px;padding:0 10px;font:inherit;font-size:16px;color:var(--ink)"></label>
+            <div class="row" id="pLogoPos"><span class="hint" style="width:44px">로고</span><button class="pill" data-v="none">안 넣기</button><button class="pill" data-v="tl">↖ 왼쪽 위</button><button class="pill" data-v="tr">↗ 오른쪽 위</button><button class="pill" data-v="bl">↙ 왼쪽 아래</button><button class="pill" data-v="br">↘ 오른쪽 아래</button></div>
+            <div id="pLogoMore" style="display:flex;flex-direction:column;gap:8px">
+              <div class="row" id="pLogoSz"><span class="hint" style="width:44px">크기</span><button class="pill" data-v="s">작게</button><button class="pill" data-v="m">보통</button><button class="pill" data-v="l">크게</button></div>
+              <div class="row" id="pLogoOp"><span class="hint" style="width:44px">진하기</span><button class="pill" data-v="1">진하게</button><button class="pill" data-v="0.7">중간</button><button class="pill" data-v="0.4">흐리게</button></div>
+            </div>
+            <button class="btn" id="pLogoAdd" type="button" hidden style="min-height:48px">🏷 로고 그림 넣기</button>
+            <p class="hint" id="pLogoMsg" style="margin:0">로고는 모양·색을 바꾸지 않고 자리·크기·진하기만 바꿔요.</p>
+          </div>
+        </details>
+        <details id="posterMore"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">⚙️ 더 바꾸기 (틀·글씨·사진 모양)</summary>
           <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
             <div class="row" id="pLook"><span class="hint" style="width:44px">색감</span><button class="pill" data-v="orig">원본</button><button class="pill" data-v="vivid">선명하게</button><button class="pill" data-v="warm">따뜻한 색</button><button class="pill" data-v="cool">시원한 색</button><button class="pill" data-v="duo">세피아</button><button class="pill" data-v="soft">부드럽게</button></div>
             <div class="row" id="pShape"><span class="hint" style="width:44px">모양</span><button class="pill" data-v="basic">기본</button><button class="pill" data-v="circle">⭕ 둥근 액자</button><button class="pill" data-v="card">📷 사진 카드</button><button class="pill" data-v="split">✂️ 두 컷</button><button class="pill" data-v="grid">🔲 네 칸</button></div>
             <p class="hint" style="margin:0" id="pDecorOff"></p>
             <div class="row" id="pTpl"><span class="hint" style="width:44px">틀</span><button class="pill" data-v="premium">✨ 고급형</button><button class="pill" data-v="basic">기본 안내</button><button class="pill" data-v="invite">초대장</button><button class="pill" data-v="grid">메뉴판·격자</button></div>
             <div class="row" id="pFont"><span class="hint" style="width:44px">글씨</span><button class="pill" data-v="sans">고딕 (또렷)</button><button class="pill" data-v="serif">명조 (단정)</button></div>
-            <div class="row" id="pSize"><span class="hint" style="width:44px">크기</span><button class="pill" data-v="a4">A4 (인쇄)</button><button class="pill" data-v="insta">인스타 3:4</button><button class="pill" data-v="story">세로 9:16 (스토리·릴스)</button><button class="pill" data-v="square">정사각형</button></div>
             <div class="row" id="pWm"><span class="hint" style="width:44px">표시</span><button class="pill" data-v="1">KDI 표시 넣기</button><button class="pill" data-v="0">빼기</button></div>
           </div>
         </details>
@@ -543,7 +556,7 @@ body.busy #makeAnim{display:flex}
 <script src="/decor.js?v=5"></script>
 <script src="/subject.js?v=2"></script>
 <script src="/engine/voices.js"></script>
-<script src="/poster.js?v=13"></script>
+<script src="/poster.js?v=14"></script>
 <script>
 // 시험용 주소에는 AI 열쇠가 없음 → 헷갈리지 않게 알려 줌 (실제 사이트는 그대로)
 (function(){if(/^(shorts\.kdi\.run|127\.0\.0\.1|localhost)$/.test(location.hostname))return;const f0=window.fetch.bind(window);
@@ -590,7 +603,18 @@ function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectUR
 function lines(){return $('script').value.split('\n').map(s=>s.trim()).filter(Boolean);}
 function order(){return S.media.map(m=>m.kind==='video'?{kind:'v',dur:m.dur}:{kind:'p'});}
 function beatSec(){return bgmFile()?0.1:((window.KDIMusic&&KDIMusic.beat)?KDIMusic.beat(trackId()):0.5);}
-function PL(len){const o=order();if(!o.length||o.some(x=>x.kind==='v'))return E.plan(len,o);
+/* 영상이 있을 때: 클립을 원본 길이까지 쓰고, 6초 안팎 장면으로 나눠 이어 붙임 (엔진의 vin = 시작 위치 사용, 엔진은 그대로) */
+function PLV(len,o){const target=len-E.END_SEC;const nPhoto=o.filter(x=>x.kind==='p').length;const vids=o.filter(x=>x.kind==='v');
+  const want=vids.map(v=>Math.max(0,v.dur||0));const sumV=want.reduce((a,b)=>a+b,0);const cap=nPhoto?target*0.8:target;const k=sumV>cap&&sumV>0?cap/sumV:1;
+  const vUse=want.map(d=>d*k);const usedV=vUse.reduce((a,b)=>a+b,0);const rem=nPhoto?Math.max(0,target-usedV):0;
+  let nP=0;if(rem>=2.5){nP=Math.max(1,Math.round(rem/5.5));if(nPhoto>nP&&rem/nPhoto>=2.5)nP=nPhoto;}
+  const pDur=nP?rem/nP:0;const scenes=[];let vi=0,pUsed=0,pi=0;
+  const pushV=(i)=>{const u=vUse[i];if(u<0.5)return;const n=Math.max(1,Math.ceil(u/6));const c=u/n;for(let j=0;j<n;j++)scenes.push({kind:'v',vi:i,vin:+(j*c).toFixed(3),dur:c});};
+  for(const x of o){if(x.kind==='v'){pushV(vi);vi++;}else if(pUsed<nP){scenes.push({kind:'p',photo:pi++,dur:pDur});pUsed++;}}
+  while(pUsed<nP){scenes.push({kind:'p',photo:nPhoto?pi++%nPhoto:pi++,dur:pDur});pUsed++;}
+  const body=scenes.reduce((a,b)=>a+b.dur,0);
+  return {scenes,total:body+E.END_SEC,photoScenes:nP,repeats:nPhoto>0&&nP>nPhoto,short:body<target-0.5};}
+function PL(len){const o=order();if(o.some(x=>x.kind==='v'))return PLV(len,o);if(!o.length)return E.plan(len,o);
   const nP=o.length,target=len-E.END_SEC,per=target/nP;
   let n=per>=2.5&&per<=3.6?nP:per>3.6?Math.max(nP,Math.round(target/3.2)):Math.floor(target/2.5);n=Math.max(2,n);
   const bt=beatSec(),q=(x)=>Math.max(2,Math.round(x/bt)*bt);
@@ -742,7 +766,7 @@ function project(){
       const nb=S.narrOn&&!myVoice()?VCACHE.get(vkey(nl[i]||''))||null:null;
       const dur=nb?Math.max(sc.dur,nb.duration+E.NARR_LEAD+0.5):sc.dur;
       if(sc.kind==='v'){const v=vids[sc.vi];
-        return {caption,dur,narrBuf:nb,video:v.el,vin:0,audioBuf:v.audio,sound:S.vsound,crop:{x:.5,y:.5,zoomFrom:1.0,zoomTo:1.03,panX:0,fit:S.fit}};}
+        return {caption,dur,narrBuf:nb,video:v.el,vin:sc.vin||0,audioBuf:v.audio,sound:S.vsound,crop:{x:.5,y:.5,zoomFrom:1.0,zoomTo:1.03,panX:0,fit:S.fit}};}
       const di=DEC&&DEC.map[i]!=null?DEC.map[i]:null;
       if(di!=null&&DEC.looks[i]!=='lite'){const m=i%2?{zf:1.08,zt:1.0}:{zf:1.0,zt:1.08};return {caption,dur,narrBuf:nb,photo:di,crop:{x:.5,y:.5,zoomFrom:m.zf,zoomTo:m.zt,panX:0,fit:'fill'}};}
       return {caption,dur,narrBuf:nb,photo:di!=null?di:sc.photo,crop:photoCrop(i,sc,phs)};})};
@@ -807,7 +831,7 @@ async function prepSubjects(){if(S.bg==='orig'||!window.KDISubject)return;const 
 function bgUi2(){document.querySelectorAll('#bgMode .pill').forEach(b=>b.classList.toggle('on',b.dataset.v===S.bg));}
 function images(){const ph=photosOf().map(photoFor);return {photos:ph.length?ph:(SAMPLES||(SAMPLES=samplePhotos())),logo:S.logo||(ph.length?photoBadge(photosOf()[0]):null)};}
 function showSummary(){const pl=PL(S.len);const nv=pl.scenes.filter(x=>x.kind==='v').length;const np=pl.scenes.length-nv;const nPh=photosOf().length;
-  const tot=DR?DR.total:pl.total;let h=`🎬 만들 영상: <b>${S.aspect==='9:16'?'세로 9:16':'가로 16:9'} · ${fmt(tot)}</b> <span class="hint">— 장면 ${pl.scenes.length}개${nv?` (영상 ${nv} + 사진 ${np})`:''} + 끝 화면 ${E.END_SEC}초</span>`;
+  const tot=DR?DR.total:pl.total;let h=`🎬 만들 영상: <b>${S.aspect==='9:16'?'세로 9:16':'가로 16:9'} · ${fmt(tot)}</b> <span class="hint">— 장면 ${pl.scenes.length}개${nv?` (영상 장면 ${nv} + 사진 ${np})`:''} + 끝 화면 ${E.END_SEC}초</span>`;
   if(!S.media.length)h+=`<p class="warn">넣은 사진·영상이 없어 시험용 샘플 그림으로 만들어요.</p>`;
   if(nPh>pl.photoScenes&&pl.photoScenes>0)h+=`<p class="warn">사진 ${nPh}장 중 ${pl.photoScenes}장만 영상에 들어가요. 길이 막대를 오른쪽으로 밀면 더 많이 들어가요.</p>`;
   if(pl.repeats)h+=`<p class="warn">사진 ${nPh}장 → 장면 ${pl.scenes.length}개라 같은 사진을 <b>다른 부분을 크게</b> 해서 다시 보여 줘요. 사진을 더 넣거나${S.len>15?' <button class="btn" type="button" style="min-height:44px;padding:0 12px" onclick="window.__setLen15&&window.__setLen15()">15초로 줄이기</button>':''} 하면 더 좋아요.</p>`;
@@ -958,15 +982,17 @@ document.querySelectorAll('#aspects .pill').forEach(b=>b.onclick=()=>{document.q
 setTimeout(aspHint,0);
 // 영상 길이 막대(15초~2분): 끌면 숫자·안내만 바로 바뀌고, 손을 떼면 장면·소리를 다시 만듦
 const LMIN=15,LMAX=120,clampLen=(v)=>Math.max(LMIN,Math.min(LMAX,Math.round(v)));
-function needAll(){const o=order();const nP=o.filter(x=>x.kind==='p').length;if(!nP)return null;for(let l=LMIN;l<=LMAX;l++)if(E.plan(l,o).photoScenes>=nP)return l;return null;}
-function recLen(){const o=order();if(!o.length)return 30;const nP=o.filter(x=>x.kind==='p').length;const v=o.filter(x=>x.kind==='v').reduce((a,x)=>a+Math.min(x.dur||0,20),0);
+function needAll(){const o=order();const nP=o.filter(x=>x.kind==='p').length;if(!nP)return null;for(let l=LMIN;l<=LMAX;l++)if(PL(l).photoScenes>=nP)return l;return null;}
+function recLen(){const o=order();if(!o.length)return 30;const nP=o.filter(x=>x.kind==='p').length;const v=o.filter(x=>x.kind==='v').reduce((a,x)=>a+Math.min(x.dur||0,LMAX),0);
   let r=clampLen(nP*3+v+3);const n=needAll();if(n&&r<n)r=n;return r;}
-function showLen(){const v=S.len,o=order(),pl=E.plan(v,o),nP=o.filter(x=>x.kind==='p').length,nV=o.length-nP,rec=recLen(),need=needAll();
+function showLen(){const v=S.len,o=order(),pl=PL(v),nP=o.filter(x=>x.kind==='p').length,nV=o.length-nP,rec=recLen(),need=needAll();
   $('lenR').value=v;$('lenVal').textContent=fmt(v);$('lenScenes').textContent=`(장면 ${pl.scenes.length}개 · 끝 화면 ${E.END_SEC}초 포함)`;
   $('lenRec').style.left=((rec-LMIN)/(LMAX-LMIN)*100)+'%';$('lenRec').textContent='▼ 권장 '+fmt(rec);$('lenRecBtn').textContent=`⭐ 권장 길이로 (${fmt(rec)})`;
   let t='',bad=false;
   if(nP&&pl.photoScenes<nP){bad=true;t=`사진 ${nP}장 중 ${pl.photoScenes}장만 들어가요 → ${need?fmt(need)+' 이상으로':'오른쪽으로'} 밀어 주세요`;}
   else if(pl.repeats){bad=true;t='사진이 모자라 같은 사진이 반복돼요 → 왼쪽으로 줄이거나 사진을 더 넣어 주세요';}
+  else if(nV&&pl.short){t=`영상이 짧아서 ${fmt(pl.total)}로 만들어요 (끝 화면 ${E.END_SEC}초 포함)`;}
+  else if(nV&&!nP&&o.filter(x=>x.kind==='v').reduce((a,x)=>a+(x.dur||0),0)>v-E.END_SEC+0.5){t=`✓ 영상 앞부분 ${fmt(v-E.END_SEC)}만 써요 → 끝까지 쓰려면 오른쪽으로 밀어 주세요`;}
   else if(o.length)t=`✓ 사진 ${nP}장${nV?` · 영상 ${nV}개`:''} 모두 들어가요`;
   if(v>60)t+=(t?' · ':'')+'1분이 넘으면 끝까지 안 보는 사람이 많아요(30~60초 권장)';
   $('lenFit').textContent=t;$('lenFit').style.color=bad?'var(--warn)':'var(--ok)';}
@@ -1074,7 +1100,8 @@ $('full').onclick=()=>{const v=$('player');(v.requestFullscreen||v.webkitRequest
 $('again').onclick=()=>{window.scrollTo({top:0,behavior:'smooth'});setTimeout(()=>$('script').focus(),400);};
 $('cmpBtn').onclick=()=>{const on=$('cmp').style.display==='none';$('cmp').style.display=on?'flex':'none';if(on){$('prevPlayer').src=S.prevUrl;$('newPlayer').src=S.curUrl;}};
 $('photoBtn').onclick=()=>$('photos').click();$('logoBtn').onclick=()=>$('logo').click();
-$('logo').onchange=async(e)=>{stop();S.logo=e.target.files[0]?await loadImg(e.target.files[0]):null;rebuild();};
+$('logo').onchange=async(e)=>{stop();S.logo=e.target.files[0]?await loadImg(e.target.files[0]):null;rebuild();
+  if(!DECO)DECO=decoLoad();if(S.logo&&DECO.wantLogo&&DECO.lpos==='none'){DECO.lpos='tr';}DECO.wantLogo=false;decoSave();if(typeof decoUi==='function')decoUi();if(S.ps)pickPoster(S.ps,false);};
 ['sName','sPhone','sAddr','sLine'].forEach(id=>$(id).addEventListener('input',()=>apply(false)));
 $('script').addEventListener('input',()=>{saveScript();apply(S.narrOn&&!S.playing);});
 $('capEx').onclick=fillExample;$('posterGo').onclick=makePoster;initPremium();setTimeout(initKit,0);posterOpt('pTpl','tpl');posterOpt('pFont','font');posterOpt('pSize','size');posterOpt('pLook','look');posterOpt('pShape','shape');$('posterPdf').onclick=()=>savePoster('pdf');$('posterPng').onclick=()=>savePoster('png');$('aiWrite').onclick=aiWrite;$('capUser').onclick=()=>fillBlanks(USER,'앞 화면 글');
@@ -1264,7 +1291,7 @@ function posterRecs(nPhotos){const ev=S.purpose==='event'||S.purpose==='memorial
   // 고급형을 맨 앞에 2가지 (업종에 맞는 색) + 기존 틀 1가지
   const th=S.purpose==='memorial'?['gold','gold']:S.purpose==='event'?(S.mood==='cute'||S.mood==='luxe'?['cream','gold']:['gold','cream']):(S.mood==='calm'||S.mood==='trendy'?['navy','green']:['green','navy']);
   r=[{tpl:'premium',font:'sans',theme:th[0]},...(S.purpose==='memorial'?[]:[{tpl:'premium',font:'sans',theme:th[1]}]),...r].slice(0,3);
-  const p=posterPref();if(p&&p.tpl){const k=x=>x.tpl+'|'+(x.font||'sans')+'|'+(x.theme||'');r=[{tpl:p.tpl,font:p.font||'sans',theme:p.theme},...r.filter(x=>k(x)!==k({tpl:p.tpl,font:p.font||'sans',theme:p.theme}))].slice(0,3);}
+  const p=posterPref();if(p&&p.tpl){const k=x=>x.tpl+'|'+(x.font||'sans')+'|'+(x.theme||'');r=[{tpl:p.tpl,font:p.font||'sans',theme:p.theme,...(p.themePick?{themePick:true}:{})},...r.filter(x=>k(x)!==k({tpl:p.tpl,font:p.font||'sans',theme:p.theme}))].slice(0,3);}
   const sz=(posterPref()||{}).size||'story';
   const mix=S.decor?(S.purpose==='memorial'?[{look:'orig',shape:'basic'},{look:'soft',shape:'card'},{look:'duo',shape:'basic'}]:[{look:'warm',shape:'basic'},{look:'vivid',shape:'circle'},{look:'orig',shape:'card'}]):[{},{},{}];
   return r.map((x,k)=>({look:'orig',shape:'basic',...(p&&p.tpl&&k===0?{look:p.look||'orig',shape:p.shape||'basic'}:mix[k]||{}),...x,size:x.tpl==='premium'?sz:(sz==='story'?'a4':sz)}));}
@@ -1305,8 +1332,6 @@ async function ptAi(){const m=$('ptMsg');const name=$('sName').value.trim();if(!
     m.textContent='✓ 채웠어요. 날짜·장소는 꼭 확인해 주세요.'+(j.flagged&&j.flagged.length?' (쓰면 안 되는 표현이 있던 칸은 비워 뒀어요)':'');
   }catch(e){m.innerHTML='<span class="err">인터넷 연결을 확인하고 다시 눌러 주세요.</span>';}finally{b.disabled=false;}}
 function bgUi(){const prem=S.ps&&S.ps.tpl==='premium';$('premOpts').hidden=!prem;$('premOpts').style.display=prem?'flex':'none';if(!prem)return;
-  document.querySelectorAll('#pTheme .pill').forEach(x=>x.classList.toggle('on',x.dataset.v===(S.ps.theme||'gold')));
-  $('pTheme').style.display=S.purpose==='memorial'?'none':'';
   document.querySelectorAll('#pBg .pill').forEach(x=>x.classList.toggle('on',x.dataset.v===PB.mode));
   const ph=photosOf();$('bgPhotoBox').hidden=PB.mode!=='photo';$('bgPhotoBox').style.display=PB.mode==='photo'?'flex':'none';
   $('bgPhotoInfo').textContent=ph.length?`사진 ${ph.length}장 중 ${PB.idx%ph.length+1}번째를 바탕으로 썼어요`:'넣은 사진이 없어요. 1번 칸에서 사진을 넣어 주세요.';$('bgPhotoNext').hidden=ph.length<2;
@@ -1334,7 +1359,8 @@ async function bgPaste(){const m=$('bgAiMsg');
     m.innerHTML='<span class="err">복사한 그림이 없어요. 그림을 길게 눌러(PC는 오른쪽 클릭) "이미지 복사"한 뒤 다시 눌러 주세요.</span>';}
   catch(e){m.innerHTML='<span class="err">붙여넣기를 "허용"해 주세요. 안 되면 사진첩에 저장한 뒤 📷 사진첩에서 넣기를 눌러 주세요.</span>';}}
 function initPremium(){
-  document.querySelectorAll('#pTheme .pill').forEach(b=>b.onclick=()=>{if(S.ps)pickPoster({...S.ps,theme:b.dataset.v},true);});
+  document.querySelectorAll('#pTheme .pill').forEach(b=>b.onclick=()=>{if(S.ps)pickPoster({...S.ps,theme:b.dataset.v,themePick:true},true);});
+  initDeco();
   document.querySelectorAll('#pBg .pill').forEach(b=>b.onclick=async()=>{PB.mode=b.dataset.v;try{localStorage.setItem('kdi-poster-bg',PB.mode);}catch(e){}
     if(PB.mode==='ai'){if(!PB.ai){const bl=await idbGet('posterBg');if(bl instanceof Blob)try{PB.ai=await loadImg(bl);}catch(e){}}bgPromptLoad();}
     bgUi();if(S.ps)pickPoster(S.ps,false);});
@@ -1364,6 +1390,30 @@ function pPhotosUi(){const n=pSelFix();const box=$('pPhotoBox'),row=$('pPhotos')
     const st=document.createElement('button');st.type='button';st.className='pill';st.style.cssText='min-height:36px;padding:0 10px;font-size:14px';st.textContent=S.pSel.indexOf(i)===0?'★ 크게':'★';st.disabled=!on;st.setAttribute('aria-label',`사진 ${i+1} 크게`);
     st.onclick=()=>{S.pSel=[i,...S.pSel.filter(x=>x!==i)];pPhotosUi();S.ps&&pickPoster(S.ps,false);};
     w.appendChild(b);w.appendChild(st);row.appendChild(w);});}
+// ===== 꾸미기: 딱지·로고 (이 폰에만 저장) =====
+function decoLoad(){try{return {stk:'',lpos:'none',lsz:'m',lop:'1',...JSON.parse(localStorage.getItem('kdi-poster-deco')||'{}')};}catch(e){return {stk:'',lpos:'none',lsz:'m',lop:'1'};}}
+var DECO=null;
+function decoSave(){try{localStorage.setItem('kdi-poster-deco',JSON.stringify(DECO));}catch(e){}}
+function decoUi(){if(!DECO)DECO=decoLoad();const STK_SET=['','오늘만','신메뉴','할인','오픈 기념','예약 환영'];const mem=S.purpose==='memorial';const ps=S.ps||{};
+  $('pTheme').style.display=mem?'none':'';$('pStk').style.display=mem?'none':'';
+  document.querySelectorAll('#pTheme .pill').forEach(x=>x.classList.toggle('on',(ps.tpl==='premium'||ps.themePick)&&x.dataset.v===(ps.theme||'gold')));
+  const own=!STK_SET.includes(DECO.stk)||DECO.own;document.querySelectorAll('#pStk .pill').forEach(x=>x.classList.toggle('on',own?x.dataset.v==='__own':x.dataset.v===DECO.stk));
+  $('pStkOwnLb').hidden=!own||mem;if(own&&document.activeElement!==$('pStkOwn'))$('pStkOwn').value=STK_SET.includes(DECO.stk)?'':DECO.stk;
+  const has=!!S.logo;$('pLogoAdd').hidden=has;
+  document.querySelectorAll('#pLogoPos .pill').forEach(x=>{x.classList.toggle('on',has&&x.dataset.v===DECO.lpos);x.disabled=!has&&x.dataset.v!=='none';});
+  $('pLogoMore').style.display=has&&DECO.lpos!=='none'?'flex':'none';
+  document.querySelectorAll('#pLogoSz .pill').forEach(x=>x.classList.toggle('on',x.dataset.v===DECO.lsz));
+  document.querySelectorAll('#pLogoOp .pill').forEach(x=>x.classList.toggle('on',x.dataset.v===String(DECO.lop)));
+  $('pLogoMsg').textContent=has?'로고는 모양·색을 바꾸지 않고 자리·크기·진하기만 바꿔요.':'로고 그림이 아직 없어요. 아래 버튼으로 넣으면 자리를 고를 수 있어요.';}
+function decoSet(k,v){DECO={...DECO,[k]:v};decoSave();decoUi();if(S.ps)pickPoster(S.ps,false);}
+function initDeco(){if(!DECO)DECO=decoLoad();
+  document.querySelectorAll('#pStk .pill').forEach(b=>b.onclick=()=>{const v=b.dataset.v;if(v==='__own'){DECO={...DECO,own:true,stk:$('pStkOwn').value.trim()};decoSave();decoUi();$('pStkOwn').focus();if(S.ps)pickPoster(S.ps,false);}else{DECO={...DECO,own:false};decoSet('stk',v);}});
+  let tm;$('pStkOwn').oninput=()=>{DECO={...DECO,own:true,stk:$('pStkOwn').value.trim().slice(0,8)};decoSave();clearTimeout(tm);tm=setTimeout(()=>S.ps&&pickPoster(S.ps,false),400);};
+  document.querySelectorAll('#pLogoPos .pill').forEach(b=>b.onclick=()=>decoSet('lpos',b.dataset.v));
+  document.querySelectorAll('#pLogoSz .pill').forEach(b=>b.onclick=()=>decoSet('lsz',b.dataset.v));
+  document.querySelectorAll('#pLogoOp .pill').forEach(b=>b.onclick=()=>decoSet('lop',b.dataset.v));
+  $('pLogoAdd').onclick=()=>{DECO.wantLogo=true;$('logo').click();};
+  decoUi();}
 async function drawPoster(ps,preview){if(ps.font==='serif')await KDIPoster.loadSerif();
   let qr=null,linkText='';const L0=S.link||{};
   if(L0.url&&L0.mode==='qr'){try{await loadScriptOnce('/vendor/qrcode.js');qr=KDIPoster.qrCanvas(L0.url);}catch(e){}}
@@ -1373,7 +1423,7 @@ async function drawPoster(ps,preview){if(ps.font==='serif')await KDIPoster.loadS
   let photos=look==='orig'?PDATA.photos:(PDATA.photos||[]).map(el=>KDIDecor.make(el,'g-'+look,0,0)||el);
   if(PDATA._real&&pSelFix())photos=S.pSel.map(i=>photos[i]).filter(Boolean);
   else if(bgImg)photos=[]; // 샘플 그림은 바탕 그림 위에 올리지 않음
-  return KDIPoster.draw({...PDATA,...ps,photos,shape,preview,qr,linkText,pt:S.pt||{},bgImg,wm:wmOn()});}
+  return KDIPoster.draw({...PDATA,...ps,photos,shape,preview,qr,linkText,pt:S.pt||{},bgImg,wm:wmOn(),deco:DECO||(DECO=decoLoad()),logoImg:S.logo||null});}
 function wmOn(){try{return localStorage.getItem('kdi-wm')!=='0';}catch(e){return true;}}
 function wmUi(){const v=wmOn()?'1':'0';document.querySelectorAll('#pWm .pill,#kitWm .pill').forEach(b=>b.classList.toggle('on',b.dataset.v===v));}
 function wmSet(v){try{localStorage.setItem('kdi-wm',v);}catch(e){}wmUi();if(S.ps)pickPoster(S.ps,false);else if(typeof KIT!=='undefined'&&KIT&&KIT.seen)kitShow();}
@@ -1388,7 +1438,7 @@ async function pickPoster(ps,save){const sizeChanged=S.ps&&S.ps.size!==ps.size;S
   document.querySelectorAll('#pShape .pill').forEach(x=>{x.classList.toggle('on',x.dataset.v===(ps.shape||'basic'));x.disabled=!S.decor;});
   if($('pDecorOff'))$('pDecorOff').textContent=S.decor?'':'사진 꾸미기가 꺼져 있어 원본 그대로 나와요. (3번 칸에서 켤 수 있어요)';
   document.querySelectorAll('#posterThumbs button').forEach(b=>b.classList.toggle('on',b.dataset.k===JSON.stringify(ps)));
-  if(PDATA)pPhotosUi();
+  if(PDATA)pPhotosUi();decoUi();
   $('posterImg').src=(await drawPoster(ps,true)).toDataURL('image/jpeg',0.82);
   if(save)try{localStorage.setItem(PS_KEY,JSON.stringify(ps));}catch(e){}
   factsUi();if(typeof KIT!=='undefined'&&KIT&&KIT.seen)kitShow();}
